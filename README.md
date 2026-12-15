@@ -22,7 +22,7 @@ Grab the ready-to-play disc image from the **[Releases](https://github.com/Retro
 
 1. Extract `PSXGPT_3.6.bin` and `PSXGPT_3.6.cue`.
 2. Boot `PSXGPT_3.6.cue` on your chosen PS1 emulator.
-3. Or you can try the **[Browser Demo](https://retrof1m.github.io/PSXGPT/)** ([local instructions](web/README.md)) powered by EmulatorJS, which lets you drop in `PSXGPT-v3.6-PS1.zip` (or `PSXGPT_3.6.bin`), type directly with your PC keyboard, and preview/export your Memory Card art (`.png`) and music (`.mp3`).
+3. Or play directly in your browser with the **[1-Click Browser Demo](https://retrof1m.github.io/PSXGPT/)** ([local instructions](web/README.md)) powered by EmulatorJS — it downloads the ~187 MB disc once into your browser cache (or lets you drop in your own copy), plays full PS1 SPU audio, lets you type with your PC keyboard, and previews/exports Memory Card art (`.png`) and music (`.mp3`).
 
 *Note on real hardware: PSXGPT 3.6 is built and verified against strict retail PS1 hardware limits (2 MB RAM, 1 MB VRAM, 512 KB SPU RAM), and is still due to be tested on a physical PlayStation 1 console.*
 
