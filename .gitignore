@@ -1,0 +1,13 @@
+build/
+assets/
+*.bin
+*.cue
+*.chd
+*.iso
+*.mcd
+*.exe
+*.elf
+*.o
+*.obj
+.DS_Store
+Thumbs.db

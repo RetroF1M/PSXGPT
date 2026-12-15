@@ -1,0 +1,42 @@
+MIT License (Web Demo & Documentation)
+
+Copyright (c) 2026 Ethan Friedman
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+================================================================================
+RELEASE DISC IMAGE (.BIN/.CUE) — NON-COMMERCIAL HOBBYIST NOTICE
+================================================================================
+
+The MIT License above applies to the browser demo (web/) and documentation
+in this repository.
+
+The pre-built PSXGPT 3.6 PlayStation disc image distributed in Releases
+incorporates third-party open-data assets (Wikipedia, OpenMoji, Twemoji,
+Game-Icons.net, Google Quick, Draw!, TheSession.org, Nottingham Music Database),
+background music ("the void" by #wavemaker/centolos), and weights trained on
+public datasets that include Non-Commercial (CC BY-NC / CC BY-NC-SA) sources.
+
+Accordingly, the PSXGPT 3.6 release disc image is distributed strictly for
+free, non-commercial personal, educational, and hobbyist use. See CREDITS.md
+for complete per-component attributions and license links.
+
+PlayStation is a registered trademark of Sony Interactive Entertainment Inc.
+PSXGPT is an independent, non-commercial homebrew project and is not affiliated
+with, endorsed by, or sponsored by Sony Interactive Entertainment.
