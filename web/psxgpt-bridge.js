@@ -116,8 +116,18 @@
   const isoFileInput    = document.getElementById("isoFileInput");
   const biosFileInput   = document.getElementById("biosFileInput");
   const biosStatus      = document.getElementById("biosStatus");
+  const cachedDiscRow   = document.getElementById("cachedDiscRow");
+  const bootCachedBtn   = document.getElementById("bootCachedBtn");
+  const cachedDiscLabel = document.getElementById("cachedDiscLabel");
+  const clearCachedBtn  = document.getElementById("clearCachedDiscBtn");
   const remoteIsoRow    = document.getElementById("remoteIsoRow");
   const bootRemoteBtn   = document.getElementById("bootRemoteBtn");
+  const remoteIsoNote   = document.getElementById("remoteIsoNote");
+  const dlProgressWrap  = document.getElementById("dlProgressWrap");
+  const dlBarFill       = document.getElementById("dlBarFill");
+  const dlProgressLabel = document.getElementById("dlProgressLabel");
+  const cancelDlBtn     = document.getElementById("cancelDlBtn");
+  const dlErrorMsg      = document.getElementById("dlErrorMsg");
   const releasesLink    = document.getElementById("releasesLink");
   const dropzoneRelLink = document.getElementById("dropzoneReleasesLink");
   const bridgeStatus    = document.getElementById("bridgeStatus");
@@ -384,6 +394,92 @@
     });
   });
 
+  // ---------- Browser IndexedDB Disc Image Cache (~187 MB .zip) ----------
+  const DISC_IDB_NAME  = "psxgpt_disc_cache_v1";
+  const DISC_IDB_STORE = "discs";
+  const DISC_IDB_KEY   = "active_disc";
+  let cachedDiscRecord = null;
+  let activeDlAbort    = null;
+
+  function openDiscDb() {
+    return new Promise((resolve) => {
+      if (!window.indexedDB) { resolve(null); return; }
+      try {
+        const req = indexedDB.open(DISC_IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(DISC_IDB_STORE)) {
+            db.createObjectStore(DISC_IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch (_) {
+        resolve(null);
+      }
+    });
+  }
+
+  async function idbLoadDisc() {
+    try {
+      const db = await openDiscDb();
+      if (!db) return null;
+      return await new Promise((resolve) => {
+        const tx = db.transaction(DISC_IDB_STORE, "readonly");
+        const req = tx.objectStore(DISC_IDB_STORE).get(DISC_IDB_KEY);
+        req.onsuccess = () => {
+          const v = req.result;
+          if (v && v.blob instanceof Blob && v.blob.size > 1024 * 1024) resolve(v);
+          else resolve(null);
+        };
+        req.onerror = () => resolve(null);
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function idbSaveDisc(blob, name, sourceUrl) {
+    try {
+      const db = await openDiscDb();
+      if (!db) return false;
+      const rec = {
+        blob,
+        name: name || "PSXGPT-v3.6-PS1.zip",
+        size: blob.size,
+        sourceUrl: sourceUrl || "",
+        savedAt: Date.now(),
+      };
+      return await new Promise((resolve) => {
+        const tx = db.transaction(DISC_IDB_STORE, "readwrite");
+        tx.objectStore(DISC_IDB_STORE).put(rec, DISC_IDB_KEY);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      });
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function idbClearDisc() {
+    try {
+      const db = await openDiscDb();
+      if (!db) return false;
+      return await new Promise((resolve) => {
+        const tx = db.transaction(DISC_IDB_STORE, "readwrite");
+        tx.objectStore(DISC_IDB_STORE).delete(DISC_IDB_KEY);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      });
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function formatMb(bytes) {
+    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+  }
+
   // Config & ?iso= support
   const cfg = window.PSXGPT_CONFIG || {};
   if (cfg.releasesUrl) {
@@ -392,10 +488,129 @@
   }
   const params = new URLSearchParams(window.location.search);
   const hostedIsoUrl = params.get("iso") || cfg.defaultIsoUrl || "";
-  if (hostedIsoUrl) {
-    remoteIsoRow.hidden = false;
-    bootRemoteBtn.addEventListener("click", () => bootEmulator(hostedIsoUrl));
+  const isoSizeLabel = cfg.defaultIsoSizeLabel || "~187 MB";
+
+  function refreshBootOptionsUi() {
+    if (cachedDiscRecord && cachedDiscRow) {
+      cachedDiscRow.hidden = false;
+      if (cachedDiscLabel) {
+        cachedDiscLabel.textContent = `${cachedDiscRecord.name} (${formatMb(cachedDiscRecord.size)}) cached locally — instant launch`;
+      }
+      if (remoteIsoRow) remoteIsoRow.hidden = true;
+    } else {
+      if (cachedDiscRow) cachedDiscRow.hidden = true;
+      if (hostedIsoUrl && remoteIsoRow) {
+        remoteIsoRow.hidden = false;
+        if (bootRemoteBtn) bootRemoteBtn.textContent = `Download & Play PSXGPT (${isoSizeLabel})`;
+        if (remoteIsoNote) {
+          remoteIsoNote.textContent = `Downloads the ${isoSizeLabel} PlayStation 1 disc image once and caches it in your browser for instant future visits.`;
+        }
+      } else if (remoteIsoRow) {
+        remoteIsoRow.hidden = true;
+      }
+    }
   }
+
+  async function downloadAndBootHostedIso(url) {
+    if (emuBooted || activeDlAbort) return;
+    unlockAudio();
+    const ctrl = new AbortController();
+    activeDlAbort = ctrl;
+    if (dlErrorMsg) { dlErrorMsg.hidden = true; dlErrorMsg.textContent = ""; }
+    if (bootRemoteBtn) bootRemoteBtn.disabled = true;
+    if (dlProgressWrap) dlProgressWrap.hidden = false;
+    if (dlBarFill) dlBarFill.style.width = "0%";
+    if (dlProgressLabel) dlProgressLabel.textContent = "Connecting...";
+    setStatus("Downloading disc...", false);
+
+    try {
+      const resp = await fetch(url, { mode: "cors", signal: ctrl.signal });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const total = Number(resp.headers.get("Content-Length") || 0);
+      const chunks = [];
+      let received = 0;
+
+      if (resp.body && resp.body.getReader) {
+        const reader = resp.body.getReader();
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value);
+          received += value.byteLength;
+          if (total > 0) {
+            const pct = Math.min(100, Math.round((received / total) * 100));
+            if (dlBarFill) dlBarFill.style.width = `${pct}%`;
+            if (dlProgressLabel) {
+              dlProgressLabel.textContent = `Downloading disc... ${formatMb(received)} / ${formatMb(total)} (${pct}%)`;
+            }
+          } else {
+            if (dlProgressLabel) dlProgressLabel.textContent = `Downloading disc... ${formatMb(received)}`;
+          }
+        }
+      } else {
+        const ab = await resp.arrayBuffer();
+        chunks.push(new Uint8Array(ab));
+        received = ab.byteLength;
+      }
+
+      if (dlProgressLabel) dlProgressLabel.textContent = "Caching in browser...";
+      const blob = new Blob(chunks, { type: "application/octet-stream" });
+      const fileName = (url.split("/").pop() || "PSXGPT-v3.6-PS1.zip").split("?")[0] || "PSXGPT-v3.6-PS1.zip";
+      await idbSaveDisc(blob, fileName, url);
+      cachedDiscRecord = { blob, name: fileName, size: blob.size, sourceUrl: url };
+      const blobUrl = URL.createObjectURL(blob);
+      bootEmulator(blobUrl, fileName);
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        setStatus("Standby", false);
+      } else {
+        setStatus("Download failed", false);
+        if (dlErrorMsg) {
+          dlErrorMsg.textContent = "Could not download the disc automatically. You can still download the ZIP from Releases and drop it below.";
+          dlErrorMsg.hidden = false;
+        }
+      }
+      if (bootRemoteBtn) bootRemoteBtn.disabled = false;
+      if (dlProgressWrap) dlProgressWrap.hidden = true;
+    } finally {
+      activeDlAbort = null;
+    }
+  }
+
+  if (bootRemoteBtn) {
+    bootRemoteBtn.addEventListener("click", () => {
+      if (hostedIsoUrl) downloadAndBootHostedIso(hostedIsoUrl);
+    });
+  }
+  if (cancelDlBtn) {
+    cancelDlBtn.addEventListener("click", () => {
+      if (activeDlAbort) activeDlAbort.abort();
+    });
+  }
+  if (bootCachedBtn) {
+    bootCachedBtn.addEventListener("click", () => {
+      if (!cachedDiscRecord || !cachedDiscRecord.blob) return;
+      unlockAudio();
+      const blobUrl = URL.createObjectURL(cachedDiscRecord.blob);
+      bootEmulator(blobUrl, cachedDiscRecord.name);
+    });
+  }
+  if (clearCachedBtn) {
+    clearCachedBtn.addEventListener("click", async () => {
+      await idbClearDisc();
+      cachedDiscRecord = null;
+      refreshBootOptionsUi();
+    });
+  }
+
+  // Check for previously cached disc on page load
+  refreshBootOptionsUi();
+  idbLoadDisc().then((rec) => {
+    if (rec && (!hostedIsoUrl || !rec.sourceUrl || rec.sourceUrl === hostedIsoUrl)) {
+      cachedDiscRecord = rec;
+      refreshBootOptionsUi();
+    }
+  });
 
   // Capture EmulatorJS AudioContext so user interaction unlocks WebAudio cleanly
   const createdAudioContexts = [];
@@ -477,6 +692,9 @@
   });
 
   function bootLocalFile(file) {
+    unlockAudio();
+    // Cache dropped/picked disc asynchronously in browser IndexedDB for instant next visit
+    idbSaveDisc(file, file.name, "").catch(() => {});
     const url = URL.createObjectURL(file);
     bootEmulator(url, file.name);
   }
@@ -512,9 +730,10 @@
     window.EJS_gameName = "PSXGPT";
     window.EJS_gameUrl = gameUrl;
     window.EJS_pathtodata = "https://cdn.emulatorjs.org/stable/data/";
-    // Keep single-threaded WASM so simulateInput runs synchronously with the
-    // PS1 frame loop (multi-threaded worker mode drops rapid D-pad taps!).
-    window.EJS_startOnLoaded = false;
+    // Auto-start straight into PlayStation 1 boot (the user already clicked/dropped
+    // the disc, so skip EmulatorJS's redundant second "Start Game" screen!).
+    // Keep single-threaded WASM so simulateInput runs synchronously with the PS1 frame loop.
+    window.EJS_startOnLoaded = true;
     window.EJS_threads = false;
     window.EJS_color = "#68b8f8";
     window.EJS_AdUrl = "";

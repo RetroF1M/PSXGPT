@@ -52,18 +52,37 @@
             <h2>Load PSXGPT Disc</h2>
             <p>Runs locally in your browser via EmulatorJS with PS1 SPU audio.</p>
 
-            <div class="dropzone" id="isoDropzone" tabindex="0" role="button" aria-label="Choose or drop PSXGPT disc image">
-              <input type="file" id="isoFileInput" accept=".zip,.bin,.iso,.chd,.pbp,.img" hidden />
-              <strong>Drop your PSXGPT <code>.zip</code> or <code>.bin</code> disc image here</strong>
-              <span>or click to pick a file</span>
-            </div>
-
-            <div class="boot-dl-hint">
-              Need the disc? <a id="dropzoneReleasesLink" href="https://github.com/RetroF1M/PSXGPT/releases" target="_blank" rel="noopener">Download the latest release</a>
+            <div class="cache-row" id="cachedDiscRow" hidden>
+              <button type="button" class="btn primary boot-hero-btn" id="bootCachedBtn">Play PSXGPT (Cached)</button>
+              <div class="cache-meta">
+                <span id="cachedDiscLabel">Cached locally — instant launch</span>
+                <button type="button" class="link-inline" id="clearCachedDiscBtn">Clear cache</button>
+              </div>
             </div>
 
             <div class="remote-row" id="remoteIsoRow" hidden>
-              <button type="button" class="btn primary" id="bootRemoteBtn">Start PSXGPT</button>
+              <button type="button" class="btn primary boot-hero-btn" id="bootRemoteBtn">Download &amp; Play PSXGPT (~187 MB)</button>
+              <div class="remote-note" id="remoteIsoNote">
+                Downloads the ~187 MB PlayStation 1 disc image once and caches it in your browser for instant future visits.
+              </div>
+              <div class="dl-progress" id="dlProgressWrap" hidden>
+                <div class="dl-bar-track"><div class="dl-bar-fill" id="dlBarFill"></div></div>
+                <div class="dl-bar-meta">
+                  <span id="dlProgressLabel">Starting download...</span>
+                  <button type="button" class="link-inline" id="cancelDlBtn">Cancel</button>
+                </div>
+              </div>
+              <div class="dl-error" id="dlErrorMsg" hidden></div>
+            </div>
+
+            <div class="dropzone" id="isoDropzone" tabindex="0" role="button" aria-label="Choose or drop PSXGPT disc image">
+              <input type="file" id="isoFileInput" accept=".zip,.bin,.iso,.chd,.pbp,.img" hidden />
+              <strong>Drop your PSXGPT <code>.zip</code> or <code>.bin</code> disc image here</strong>
+              <span>or click to pick a file (cached locally for instant next boot)</span>
+            </div>
+
+            <div class="boot-dl-hint">
+              Need the disc? <a id="dropzoneReleasesLink" href="https://github.com/RetroF1M/PSXGPT/releases" target="_blank" rel="noopener">Download the latest release (~187 MB)</a>
             </div>
 
             <details class="bios-box">
@@ -284,6 +303,7 @@
   <script>
     window.PSXGPT_CONFIG = {
       defaultIsoUrl: "",
+      defaultIsoSizeLabel: "~187 MB",
       releasesUrl: "https://github.com/RetroF1M/PSXGPT/releases"
     };
   </script>
