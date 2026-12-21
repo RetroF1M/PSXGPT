@@ -134,7 +134,7 @@ All builds are verified against stock retail PS1 hardware limits (`-2mb -1mbvram
 |---|---|
 | Target Hardware | MIPS R3000A @ 33.8688 MHz + GTE, 2 MiB Main RAM, 1 MiB VRAM, 512 KiB SPU RAM |
 | Model Topology | 6-Brain Disc-Swapped MoE (7-layer, 128-wide Transformers sharing one embedding table + 25 KiB int8 MLP router) |
-| Parameters | 1,394,560 active (~1.4M) / ~5.5M total on disc |
+| Parameters & Neural Size | 1,394,560 active (~1.4M) / ~5.77M total across 6 brains + router (5.56 MiB of int8 weights on disc) |
 | Quantization & Vocab | ALL-int8 per-row (`PSXQ v2`, Q0.16 scales), 4,096-token BPE |
 | Free Retail Stack | 48.40 KiB (`_end = 0x801F3E68`, ceiling `0x801F3F00`) |
 | Inference Throughput | 2.5 to 2.6 tok/s on retail PS1 clock |
