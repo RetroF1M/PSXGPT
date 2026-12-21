@@ -23,7 +23,7 @@ It chats casually, tries to draw pictures from scratch, generates abstract art, 
    - Extract the `.bin` and `.cue` files from the release ZIP.
    - Boot the `.cue` file in your chosen PS1 emulator, or burn the `.bin`/`.cue` to a CD-R for a modded / FreePSXBoot PlayStation 1.
 
-*Note on real hardware: PSXGPT is built and verified against strict retail PS1 hardware limits (2 MB RAM, 1 MB VRAM, 512 KB SPU RAM), and is still due to be tested on a physical PlayStation 1 console.*
+*Note on real hardware: PSXGPT is built and verified against strict retail PS1 hardware limits (2 MB RAM, 1 MB VRAM, 512 KB SPU RAM), and is still due to be tested on a physical PlayStation 1 console. Because this is an unlicensed homebrew disc (no Sony license sector), it boots directly via **FreePSXBoot / Unirom**, **Tonyhax International**, or ODE menus (xStation/PSIO), while classic modchip-only consoles (and strict stock-BIOS emulators like Mednafen) require booting through Unirom/Tonyhax or patching the disc locally with your own region's license file.*
 
 ---
 
