@@ -14,20 +14,20 @@
 (() => {
   "use strict";
 
-  // Frozen PSXGPT 3.6 PS1 Main RAM offsets (psxgpt_chat.elf)
-  const OFF_MC          = 0x1E6A80; // McSaveBlock (8192 B)
-  const OFF_ART_NSLOTS  = 0x04710C;
-  const OFF_ART_SLOT_N  = 0x047110; // int[2]
-  const OFF_ART_TITLE   = 0x1F0640; // char[2][48]
-  const OFF_ART_SLOTS   = 0x1F06A0; // DrawOp[2][64] (14 B each)
-  const OFF_LAST_STYLE  = 0x046F74;
-  const OFF_LAST_LEN    = 0x047164;
-  const OFF_LAST_TITLE  = 0x047280; // char[24]
-  const OFF_LAST_DUR    = 0x1F23B0; // u8[16]
-  const OFF_LAST_FREQ   = 0x1F23C0; // u16[16]
-  const OFF_NLINES      = 0x046FDC; // int g_nlines (synced after build)
-  const OFF_LINES       = 0x0476A8; // char g_lines[48][47]
-  const OFF_LKIND       = 0x047678; // u8 g_lkind[48]
+  // PSXGPT 4.0 PS1 Main RAM offsets (psxgpt_chat.elf, _end=0x801F3E68)
+  const OFF_MC          = 0x1E6B00; // McSaveBlock (8192 B)
+  const OFF_ART_NSLOTS  = 0x048D28;
+  const OFF_ART_SLOT_N  = 0x048D2C; // int[2]
+  const OFF_ART_TITLE   = 0x1F06C0; // char[2][48]
+  const OFF_ART_SLOTS   = 0x1F0720; // DrawOp[2][64] (14 B each)
+  const OFF_LAST_STYLE  = 0x048B68;
+  const OFF_LAST_LEN    = 0x048D80;
+  const OFF_LAST_TITLE  = 0x048E80; // char[24]
+  const OFF_LAST_DUR    = 0x1F2430; // u8[16]
+  const OFF_LAST_FREQ   = 0x1F2440; // u16[16]
+  const OFF_NLINES      = 0x048BDC; // int g_nlines
+  const OFF_LINES       = 0x0492A8; // char g_lines[48][47]
+  const OFF_LKIND       = 0x049278; // u8 g_lkind[48]
   const CHAT_MAX_LINES  = 48;
   const CHAT_LINE_STRIDE = 47;
   const CL_USER         = 1;

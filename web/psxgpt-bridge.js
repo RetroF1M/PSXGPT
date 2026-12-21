@@ -153,14 +153,14 @@
   let curPage = 0;  // PSXGPT starts on page 0
   let ps1RamBase = -1;
 
-  // Frozen PSXGPT 3.6 PS1 Main RAM offsets (verified from psxgpt_chat.elf)
-  const OFF_INFER_LOG   = 0x0007C0B4;
-  const OFF_DRAWER_OPEN = 0x00046FBC;
-  const OFF_STATE       = 0x00046FC4;
-  const OFF_INLEN       = 0x00046FD0;
-  const OFF_MC_HAS_SAVE = 0x00047088;
-  const OFF_INPUT       = 0x00047618;
-  const OFF_MC_SAVECNT  = 0x001E6A80 + 0x210;
+  // PSXGPT 4.0 PS1 Main RAM offsets (verified from psxgpt_chat.elf, _end=0x801F3E68)
+  const OFF_INFER_LOG   = 0x0007C924;
+  const OFF_DRAWER_OPEN = 0x00048BBC;
+  const OFF_STATE       = 0x00048BC4;
+  const OFF_INLEN       = 0x00048BD0;
+  const OFF_MC_HAS_SAVE = 0x00048C78;
+  const OFF_INPUT       = 0x00049218;
+  const OFF_MC_SAVECNT  = 0x001E6B00 + 0x210;
   const ANCHOR_BYTES    = Array.from("INFER_V3_READY vocab=4096").map((c) => c.charCodeAt(0));
 
   // ---------- Browser IndexedDB Virtual Memory Card Persistence ----------
@@ -522,6 +522,13 @@
     if (dlBarFill) dlBarFill.style.width = "0%";
     if (dlProgressLabel) dlProgressLabel.textContent = "Connecting...";
     setStatus("Downloading disc...", false);
+
+    if (url.startsWith("/disc/")) {
+      // Local dev preview: stream directly from D: without caching 407 MB into browser IndexedDB on C:!
+      window.EJS_disableDatabases = true;
+      bootEmulator(url, "psxgpt_chat.bin");
+      return;
+    }
 
     try {
       const resp = await fetch(url, { mode: "cors", signal: ctrl.signal });

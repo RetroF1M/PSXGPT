@@ -1,6 +1,6 @@
 # Credits, Datasets & Licenses
 
-PSXGPT 3.6 stands on the shoulders of incredible open-source PlayStation homebrew tools, public datasets, creative-commons artists, and demoscene musicians. Every external source used in PSXGPT 3.6 is credited below.
+PSXGPT stands on the shoulders of open-source PlayStation homebrew tools, public datasets, creative-commons artists, and demoscene musicians. Every external source used in PSXGPT is credited below.
 
 ---
 
@@ -50,17 +50,35 @@ Compiled from four open vector/illustration collections plus 300+ of our own cus
 
 ---
 
-## 2.38M Offline Encyclopedia (`FACTBK.BIN` / `FACTBK.IDX`)
+## 2.38M Offline Encyclopedia & 547 Science Guides (`FACTBK.BIN` / `SCIENCE.BIN`)
 
 - **English Wikipedia** & **Simple English Wikipedia** (early December 2026 dumps; 2,383,303 searchable entries & redirects distilled to crisp lead summaries).
   - License: [Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0)](https://creativecommons.org/licenses/by-sa/4.0/)
   - Attribution: Wikipedia contributors · <https://www.wikipedia.org/>
+- **547 Offline Science Guides (`SCIENCE.BIN`):** Everyday physics, biology, space, earth science, and tech explanations distilled locally via **Qwen2.5-7B-Instruct** (Apache-2.0) and streamed one CD sector at a time for `E05_SCIENCE`.
 
 ---
 
-## Dialogue Datasets & Teacher Distillation Model
+## Experimental `SIO1` Live Tools (Opt-In, Zero Cloud LLM)
 
-PSXGPT's tiny 4-brain models were trained locally on a single consumer GPU using the following open-source teacher model and public datasets:
+Online Search is OFF by default. When enabled, the optional desktop/ESP32 bridge (`tools/psxgpt_sio1_bridge.py`) and EmulatorJS RAM mailbox bridge (`web/psxgpt-net-bridge.js`) only query free, keyless public factual APIs — no cloud LLMs:
+
+- **Open-Meteo** (live weather forecasts & worldwide timezone geocoding) — <https://open-meteo.com/>
+- **Wikipedia REST & MediaWiki API** (live encyclopedia summaries, infoboxes & passage extracts, CC BY-SA 4.0) — <https://www.wikipedia.org/>
+- **ESPN Public Scoreboard & Standings API** (live scores and league/F1 standings) — <https://www.espn.com/>
+- **Open Exchange Rate API** (live currency conversion across 160+ ISO currencies) — <https://www.exchangerate-api.com/>
+- **Free Dictionary API** (English word definitions) — <https://dictionaryapi.dev/>
+- **TheMealDB** (recipes, ingredients & multi-page steps) — <https://www.themealdb.com/>
+- **TVMaze** (TV show metadata & summaries, CC BY-SA) — <https://www.tvmaze.com/>
+- **OpenLibrary** (books & authors) — <https://openlibrary.org/>
+- **DuckDuckGo Instant Answer API** (quick structured infobox lookups) — <https://duckduckgo.com/>
+- **Google News RSS** (desktop `SIO1` bridge headlines) — <https://news.google.com/>
+
+---
+
+## Dialogue, Math & Science Training Data
+
+PSXGPT's 6-brain MoE models (including synthetic `E04_MATH` algebra/PEMDAS/%/word problems and `E05_SCIENCE` routing data) were trained locally on a single consumer GPU using the following open-source teacher model and public datasets:
 
 - **Teacher Model (Distillation):** **Qwen2.5-7B-Instruct** (Alibaba Cloud), run locally via **[llama.cpp](https://github.com/ggml-org/llama.cpp)** (MIT).
   - License: [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) · <https://huggingface.co/Qwen/Qwen2.5-7B-Instruct>
