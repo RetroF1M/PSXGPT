@@ -29,6 +29,7 @@ static int g_net_status   = NET_STATUS_OFF;
 static int g_net_has_more = 0;
 
 #ifndef PSXSIM_HOST
+static int g_net_fail_streak = 0;
 static int g_sio_inited  = 0;
 
 /* Zero-BSS SIO1 RX target (points to caller's buffer only during active query). */
@@ -226,6 +227,7 @@ int net_search_probe(void) {
     g_rx_armed = 0;
     g_rx_dst   = NULL;
     g_psxgpt_net_mailbox.cmd = NET_MBOX_IDLE;
+    if (ok) g_net_fail_streak = 0;
     g_net_status = ok ? NET_STATUS_READY : NET_STATUS_OFFLINE;
     return ok;
 #else
@@ -263,8 +265,8 @@ static int is_blocked_chat_or_creative(const char *q) {
     static const char * const blk[] = {
         "hi", "hey", "hello", "thanks", "thank you", "what is it", "who is it",
         "who is he", "who is she", "what is that", "tell me a joke", "write a ",
-        "come up with a name", "suggest a name", "draw ", "paint ",
-        "compose ", "play a ", "chat ", "fuck", "shit", "wtf", "stfu", "ffs",
+        "come up with a name", "suggest a name", "draw ", "paint ", "neural ", "dream",
+        "compose ", "jam ", "play a ", "chat ", "fuck", "shit", "wtf", "stfu", "ffs",
         "more", "lol", "no", "yes", "ok", "okay", NULL
     };
     return ns_starts_any(q, blk);
@@ -365,20 +367,32 @@ int net_search_query(const char *query, char *out, int outsz,
     }
     sio1_tx_byte((uint8_t)'\n');
 
-    /* Wait up to ~150 VBlanks (~2.5s @ 60 Hz) with active SIO1 FIFO polling! */
-    int got_ok = sio1_wait_response(150, on_wait_tick, out, outsz);
+    /* Wait up to ~210 VBlanks (~3.5s @ 60 Hz) with active SIO1 FIFO polling! */
+    int was_ready = (g_net_status == NET_STATUS_READY);
+    int got_ok = sio1_wait_response(210, on_wait_tick, out, outsz);
 
     g_rx_armed = 0;
     g_rx_dst   = NULL;
     g_psxgpt_net_mailbox.cmd = NET_MBOX_IDLE;
 
     if (!got_ok || !out[0] || ns_starts_ci(out, "err:")) {
-        int is_skip = (got_ok && ns_starts_ci(out, "err:skip"));
+        int is_skip    = (got_ok && ns_starts_ci(out, "err:skip"));
+        int is_offline = (got_ok && ns_starts_ci(out, "err:offline"));
         out[0] = 0;
         g_net_has_more = 0;
-        g_net_status = is_skip ? NET_STATUS_READY : NET_STATUS_OFFLINE;
+        if (is_skip) {
+            g_net_fail_streak = 0;
+            g_net_status = NET_STATUS_READY;
+        } else if (is_offline || !was_ready || ++g_net_fail_streak >= 2) {
+            g_net_status = NET_STATUS_OFFLINE;
+        } else {
+            /* Single transient slow response on an active bridge: don't flash spurious NOHW */
+            g_net_status = NET_STATUS_READY;
+        }
         return -3;
     }
+
+    g_net_fail_streak = 0;
 
     net_search_trim_sentence(out, (outsz - 1 < 480) ? (outsz - 1) : 480);
     if (!out[0]) {

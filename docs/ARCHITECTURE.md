@@ -23,13 +23,13 @@ A 1.4M-parameter int8 model running in 2 MiB RAM cannot memorize an encyclopedia
 
 ### 2.1 Main RAM (`2 MiB`: `0x80000000 – 0x80200000`)
 
-Measured directly from the released `v4.1` `psxgpt_chat.elf` linker map (`_end = 0x801F3ED8`, `SYSTEM.CNF` `STACK=0x801FFFF0`):
+Measured directly from the released `v4.1` `psxgpt_chat.elf` linker map (`_end = 0x801F3E58`, `SYSTEM.CNF` `STACK=0x801FFFF0`):
 
 | Address Range | Size | Owner / Contents |
 |---|---|---|
 | `0x80000000 – 0x8000FFFF` | `64.00 KiB` | PlayStation BIOS kernel & exception vectors |
 | `0x80010000 – 0x8004C6F0` | `241.73 KiB` | `.text` + `.rodata` (`PSXCHAT.EXE` code, 231-rule G2P & formant tables, font, UI, GTE kernels) |
-| `0x8004C6F0 – 0x8004CAC8` | `0.96 KiB` | `.data` (initialized globals, incl. `PNET` mailbox header at `0x8004C768`) |
+| `0x8004C6F0 – 0x8004CAC8` | `0.96 KiB` | `.data` (initialized globals, incl. `PNET` mailbox header at `0x8004CAE8`) |
 | `0x8004CAC8 – 0x801F3ED8` | `1,692.99 KiB` | `.bss` static buffers (zero heap / zero `malloc` at runtime!): |
 | └ `g_active_expert` | `856.00 KiB` | Active specialist `.qexpert` weights (`E00..E05`, `875,556 B` each) |
 | └ `g_shared_emb` | `530.00 KiB` | Shared frozen int8 token embedding table (`SHARED.EMB`, `4,096 × 128`) |
@@ -39,7 +39,7 @@ Measured directly from the released `v4.1` `psxgpt_chat.elf` linker map (`_end =
 | └ `R` (`chat_main.c`) | `24.30 KiB` | Double-buffered GPU ordering tables + `12 KiB/frame` primitive buffers |
 | └ `g_mc` (`memcard.c`) | `8.00 KiB` | 1-block Sony Memory Card staging buffer |
 | └ `g_bgm_*`, `g_lines`, `g_idx_sec`, etc. | `~22.67 KiB` | ProTracker MOD pattern data (`4.88 KiB`), chat scrollback, 1-sector Factbook index cache, ISR stack (`4 KiB`) |
-| `0x801F3ED8 – 0x80200000` | **`48.29 KiB`** | **Free Retail Stack** (`48.27 KiB` below `SP = 0x801FFFF0`; hard build floor `_end <= 0x801F3F00`) |
+| `0x801F3E58 – 0x80200000` | **`48.41 KiB`** | **Free Retail Stack** (`48.40 KiB` below `SP = 0x801FFFF0`; hard build floor `_end <= 0x801F3F00`) |
 
 ### 2.2 CPU Scratchpad SRAM (`1 KiB`: `0x1F800000 – 0x1F8003FF`)
 
@@ -102,4 +102,4 @@ Hardware SPU reverb is permanently disabled so the top `384 KiB` stays 100% clea
 - **Memory Card (`src/memcard.c`, 1 block = `8,192 B`):**
   - Shift-JIS SC header + custom 16×16 PSXGPT icon, user profile name, up to 16 personal facts, 6 saved artworks (34 GPU `DrawOp`s each), 6 saved Music Jukebox tunes, 1,280-byte rolling ASCII chat tail, audio/display prefs + 3-bit voice preset (`MC_FLAG_VOICE_MASK`, bits 5–7), protected by IEEE CRC32 with readback verification.
 - **Opt-In Online Tools (`src/net_search.c`):**
-  - Completely disabled until toggled ON in Settings. Supports bare-metal `SIO1` UART (`0x1F801050`, 115,200 bps 8-N-1) and the 624-byte `PNET` Main RAM mailbox (`0x8004C768`) used by EmulatorJS. See [docs/SIO1_LIVE_TOOLS_GUIDE.md](SIO1_LIVE_TOOLS_GUIDE.md).
+  - Completely disabled until toggled ON in Settings. Supports bare-metal `SIO1` UART (`0x1F801050`, 115,200 bps 8-N-1) and the 624-byte `PNET` Main RAM mailbox (`0x8004CAE8`) used by EmulatorJS. See [docs/SIO1_LIVE_TOOLS_GUIDE.md](SIO1_LIVE_TOOLS_GUIDE.md).

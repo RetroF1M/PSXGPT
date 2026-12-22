@@ -301,7 +301,7 @@ int memcard_probe_and_autoload(void) {
         g_mc_sfx        = (fl & MC_FLAG_SFX) ? 1 : 0;
         g_mc_show_badge = (fl & MC_FLAG_HIDE_BADGE) ? 0 : 1;
         g_mc_voice      = (int)((fl & MC_FLAG_VOICE_MASK) >> MC_FLAG_VOICE_SHIFT);
-        if (g_mc_voice < 0 || g_mc_voice > 5) g_mc_voice = 0;
+        if (g_mc_voice < 0 || g_mc_voice > 7) g_mc_voice = 0;
         if (g_mc_autoload) {
             g_mc_loaded = 1;
             return 0;
@@ -480,6 +480,17 @@ int memcard_fact_count(void) {
 int memcard_gallery_save(const char *title, const DrawOp *ops, int n_ops) {
     if (!ops || n_ops <= 0) return -1;
     if (n_ops > MC_GALLERY_OPS) n_ops = MC_GALLERY_OPS;
+    /* Avoid duplicate back-to-back saves if user presses Triangle twice on the same art */
+    if (g_mc.gallery[0].used && g_mc.gallery[0].n_ops == (uint16_t)n_ops) {
+        int same = 1;
+        for (int i = 0; i < n_ops && same; i++) {
+            if (g_mc.gallery[0].ops[i].op != ops[i].op) { same = 0; break; }
+            for (int k = 0; k < 6; k++) {
+                if (g_mc.gallery[0].ops[i].v[k] != ops[i].v[k]) { same = 0; break; }
+            }
+        }
+        if (same) return 0;
+    }
     /* Shift newest to slot 0 */
     memmove(&g_mc.gallery[1], &g_mc.gallery[0],
             (MC_MAX_GALLERY - 1) * sizeof(McArtSlot));

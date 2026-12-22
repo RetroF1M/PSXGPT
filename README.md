@@ -144,7 +144,7 @@ PSXGPT combines small specialist neural models with conventional software tools 
 | **Model Topology** | 6-Brain Disc-Swapped MoE (7-layer, 128-wide Transformers sharing one int8 embedding table + 25 KiB int8 MLP router) |
 | **Parameters &amp; Weights** | `1,394,560` active (~1.4M) / ~`5.77M` total across 6 brains + router (`5.56 MiB` of int8 weights on disc) |
 | **Quantization &amp; Vocab** | ALL-int8 per-row (`PSXQ v2`, Q0.16 scales), 4,096-token BPE |
-| **Free Retail Stack** | **`48.29 KiB`** (`0x801F3ED8–0x80200000`; `48.27 KiB` below `SP = 0x801FFFF0`, hard `_end` limit `0x801F3F00`) |
+| **Free Retail Stack** | **`48.41 KiB`** (`0x801F3E58–0x80200000`; `48.40 KiB` below `SP = 0x801FFFF0`, hard `_end` limit `0x801F3F00`) |
 | **Software Brain Cache** | `1 MiB` (`640 KiB` off-screen VRAM + `384 KiB` SPU RAM `0x20000..0x7FFFF`, CRC32-verified) |
 | **Throughput &amp; Swaps** | `2.5–2.6 tok/s` (GTE `MVMVA` 3-token pipelined); ~`0.62 s` warm cache swap / ~`4.15 s` cold 2× CD stream |
 | **Retro Speech Synth** | 7 selectable voices, on-PS1 `11,025 Hz` Klatt/NRL formant synthesis → Sony 4-bit ADPCM (`83.5 KiB` SPU RAM, OFF by default) |

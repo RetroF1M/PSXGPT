@@ -51,7 +51,7 @@ extern const uint32_t logo_clut[];
 #define SCREEN_W 320
 #define SCREEN_H 240
 #define OT_LEN   16
-#define PRIM_BUF 12288   /* 12 KiB/frame: guaranteed full-chat font + UI headroom (zero dropped glyphs!) */
+#define PRIM_BUF 11776   /* 11.5 KiB/frame: guaranteed full-chat font + UI headroom (zero dropped glyphs!) */
 
 /* Sony PS1 NTSC TRC Title-Safe Area */
 #define SAFE_L   12
@@ -96,6 +96,7 @@ typedef struct {
 static Render R;
 static uint8_t g_pad_buff[2][34];
 static int g_art_pending;
+static int g_just_played_tune;
 static volatile uint32_t g_vbl_count = 0;
 
 /* Hardware 60 Hz VSync ISR: ticks clock AND drives SPU music/SFX at exact 60 Hz! */
@@ -310,60 +311,84 @@ static int dpad_trig(uint16_t m) {
 
 static char g_art_save_msg[28];
 
-static void art_frame(void) {
-	Frame *f = &R.f[R.active];
-	begin_frame();
-	R.next = art_emit(&f->ot[OT_BG], R.next);
-	draw_rect(SAFE_L, SAFE_T, SAFE_R, SAFE_T + 14, 10, 16, 30, OT_PANEL);
-	draw_border(SAFE_L, SAFE_T, SAFE_R, SAFE_T + 14, 58, 108, 192, OT_PANEL);
-	if (art_slot_count() > 1) {
-		char tag[10];
-		snprintf(tag, sizeof(tag), "ART %d/%d", art_active_slot() + 1, art_slot_count());
-		draw_text_col(SAFE_L + 4, SAFE_T + 3, COL_CYAN, tag);
-	} else {
-		draw_text_col(SAFE_L + 5, SAFE_T + 3, COL_CYAN, "ART");
+static void art_view_ex(int is_mc) {
+	int cnt = is_mc ? memcard_gallery_count() : art_slot_count();
+	if (cnt <= 0) return;
+	int idx = 0;
+	DrawOp mc_ops[DRAW_MAX_OPS];
+	char mc_ttl[36];
+	int mc_nops = 0;
+	if (is_mc) {
+		mc_nops = memcard_gallery_get(idx, mc_ttl, sizeof(mc_ttl), mc_ops, DRAW_MAX_OPS);
+		if (mc_nops <= 0) return;
 	}
-	if (g_art_save_msg[0]) {
-		draw_text_col(SAFE_L + (art_slot_count() > 1 ? 52 : 30), SAFE_T + 3, COL_GREEN, g_art_save_msg);
-	} else if (art_title()[0]) {
-		char tbuf[26];
-		int maxc = (art_slot_count() > 1) ? 21 : 25;
-		strncpy(tbuf, art_title(), (size_t)maxc);
-		tbuf[maxc] = 0;
-		draw_text_col(SAFE_L + (art_slot_count() > 1 ? 52 : 30), SAFE_T + 3, COL_WHITE, tbuf);
-	}
-	if (art_slot_count() > 1) {
-		int hx = SAFE_R - 116;
-		draw_text_col(hx, SAFE_T + 3, COL_AMBER, "L1/R1");
-		hx += 36;
-		hx = draw_btn_hint(hx, SAFE_T + 3, 2, "MC", COL_AMBER);
-		draw_btn_hint(hx, SAFE_T + 3, 3, "Back", COL_AMBER);
-	} else {
-		int hx = SAFE_R - 98;
-		hx = draw_btn_hint(hx, SAFE_T + 3, 2, "SaveMC", COL_AMBER);
-		draw_btn_hint(hx, SAFE_T + 3, 3, "Back", COL_AMBER);
-	}
-	present();
-}
-
-static void art_view(void) {
-	if (art_slot_count() == 0) return;
 	uint32_t frames = 0;
 	g_art_save_msg[0] = 0;
-	infer_log_append("ART_VIEW");
+	infer_log_append(is_mc ? "MC_GALLERY_VIEW" : "ART_VIEW");
 	pad_poll();
 	for (;;) {
-		art_frame();
+		Frame *f = &R.f[R.active];
+		begin_frame();
+		R.next = is_mc ? art_emit_ops(mc_ops, mc_nops, &f->ot[OT_BG], R.next)
+		               : art_emit(&f->ot[OT_BG], R.next);
+		draw_rect(SAFE_L, SAFE_T, SAFE_R, SAFE_T + 14, 10, 16, 30, OT_PANEL);
+		draw_border(SAFE_L, SAFE_T, SAFE_R, SAFE_T + 14, 58, 108, 192, OT_PANEL);
+		const char *cur_ttl = is_mc ? mc_ttl : art_title();
+		int cur_slot = is_mc ? idx : art_active_slot();
+		if (is_mc || cnt > 1) {
+			char tag[12];
+			snprintf(tag, sizeof(tag), "%s %d/%d", is_mc ? "MC" : "ART", cur_slot + 1, cnt);
+			if (is_mc) draw_text_col(SAFE_L + 4, SAFE_T + 3, COL_GREEN, tag);
+			else       draw_text_col(SAFE_L + 4, SAFE_T + 3, COL_CYAN,  tag);
+		} else {
+			draw_text_col(SAFE_L + 5, SAFE_T + 3, COL_CYAN, "ART");
+		}
+		int tx = SAFE_L + ((is_mc || cnt > 1) ? 52 : 30);
+		if (!is_mc && g_art_save_msg[0]) {
+			draw_text_col(tx, SAFE_T + 3, COL_GREEN, g_art_save_msg);
+		} else if (cur_ttl[0]) {
+			char tbuf[26];
+			int maxc = is_mc ? 23 : ((cnt > 1) ? 21 : 25);
+			strncpy(tbuf, cur_ttl, (size_t)maxc);
+			tbuf[maxc] = 0;
+			draw_text_col(tx, SAFE_T + 3, COL_WHITE, tbuf);
+		}
+		if (is_mc) {
+			if (cnt > 1) {
+				draw_text_col(SAFE_R - 86, SAFE_T + 3, COL_AMBER, "L1/R1");
+				draw_btn_hint(SAFE_R - 48, SAFE_T + 3, 3, "Back", COL_AMBER);
+			} else {
+				draw_btn_hint(SAFE_R - 48, SAFE_T + 3, 3, "Back", COL_AMBER);
+			}
+		} else if (cnt > 1) {
+			int hx = SAFE_R - 116;
+			draw_text_col(hx, SAFE_T + 3, COL_AMBER, "L1/R1");
+			hx = draw_btn_hint(hx + 36, SAFE_T + 3, 2, "MC", COL_AMBER);
+			draw_btn_hint(hx, SAFE_T + 3, 3, "Back", COL_AMBER);
+		} else {
+			int hx = draw_btn_hint(SAFE_R - 98, SAFE_T + 3, 2, "SaveMC", COL_AMBER);
+			draw_btn_hint(hx, SAFE_T + 3, 3, "Back", COL_AMBER);
+		}
+		present();
 		frames++;
 		pad_poll();
-		if (art_slot_count() > 1) {
-			if (pressed(PAD_L1) || pressed(PAD_R1)) {
+		if (cnt > 1) {
+			if (is_mc) {
+				int next_idx = idx;
+				if (pressed(PAD_L1)) next_idx = (idx + cnt - 1) % cnt;
+				else if (pressed(PAD_R1)) next_idx = (idx + 1) % cnt;
+				if (next_idx != idx) {
+					idx = next_idx;
+					mc_nops = memcard_gallery_get(idx, mc_ttl, sizeof(mc_ttl), mc_ops, DRAW_MAX_OPS);
+					sound_sfx(SFX_MOVE);
+				}
+			} else if (pressed(PAD_L1) || pressed(PAD_R1)) {
 				art_select_slot(art_active_slot() ^ 1);
 				g_art_save_msg[0] = 0;
 				sound_sfx(SFX_MOVE);
 			}
 		}
-		if (pressed(PAD_TRIANGLE)) {
+		if (!is_mc && pressed(PAD_TRIANGLE)) {
 			DrawOp ops[DRAW_MAX_OPS];
 			int n = art_count();
 			for (int i = 0; i < n && i < DRAW_MAX_OPS; i++) {
@@ -379,11 +404,12 @@ static void art_view(void) {
 			sound_sfx(SFX_DEL);
 			break;
 		}
-		/* Only auto-exit during automated Lua selftest; stay PERMANENT for players! */
-		if (g_is_selftest && frames > 75) break;
+		if (!is_mc && g_is_selftest && frames > 75) break;
 	}
-	infer_log_append("ART_END");
+	infer_log_append(is_mc ? "MC_GALLERY_END" : "ART_END");
 }
+
+static void art_view(void) { art_view_ex(0); }
 
 static void u32_to_str(char *out, uint32_t v) __attribute__((unused));
 static void u32_to_str(char *out, uint32_t v) {
@@ -812,9 +838,11 @@ static void draw_header(void) {
 	int music_live = (g_state != ST_GEN && !voice_live && sound_is_playing());
 	const char *st = (g_state == ST_GEN)
 	    ? (g_status_msg[0] ? g_status_msg : "THINKING...")
-	    : (music_live ? "PLAYING TUNE..."
+	    : (music_live ? "PLAYING (Tri:Save)"
 	    : (voice_live ? "SPEAKING (O:Stop)"
-	    : (g_drawer_open ? "MENU" : (g_speed_str[0] ? g_speed_str : "READY"))));
+	    : (g_drawer_open ? "MENU"
+	    : (g_just_played_tune && g_inlen == 0 ? "TUNE (Tri:Save)"
+	    : (g_speed_str[0] ? g_speed_str : "READY")))));
 	char st_fit[24];
 	int max_chars = (136 - 8) / UI_FONT_ADV_X; /* 21 chars max inside 136px pill */
 	if (max_chars > (int)sizeof(st_fit) - 1) max_chars = (int)sizeof(st_fit) - 1;
@@ -950,9 +978,10 @@ static void menu_label(int idx, char *buf, int bsz) {
 		} else if (idx == 2) {
 			snprintf(buf, (size_t)bsz, "Dream Art! (Procedural + Title)");
 		} else if (idx == 3) {
-			int n = art_slot_count() + memcard_gallery_count();
-			if (n > 0) snprintf(buf, (size_t)bsz, "Saved Art Gallery (%d)", n);
-			else       snprintf(buf, (size_t)bsz, "Saved Art Gallery (empty)");
+			int nmc = memcard_gallery_count();
+			if (nmc > 0) snprintf(buf, (size_t)bsz, "Saved Art Gallery (%d/%d)", nmc, MC_MAX_GALLERY);
+			else if (art_slot_count() > 0) snprintf(buf, (size_t)bsz, "Recent Art (%d)", art_slot_count());
+			else snprintf(buf, (size_t)bsz, "Saved Art Gallery (empty)");
 		} else if (idx == 4) {
 			int nj = memcard_jukebox_count();
 			if (nj > 0) snprintf(buf, (size_t)bsz, "Saved Music Jukebox > (%d/%d)", nj, MC_MAX_JUKEBOX);
@@ -1118,7 +1147,11 @@ static void draw_legend(void) {
 	if (g_state == ST_INPUT) {
 		draw_btn_cross(SAFE_L + 4, 217);   draw_text_col(SAFE_L + 12, 217, COL_MUTED, "Key");
 		draw_btn_square(SAFE_L + 36, 217); draw_text_col(SAFE_L + 44, 217, COL_MUTED, "Spc");
-		draw_btn_tri(SAFE_L + 68, 217);    draw_text_col(SAFE_L + 77, 217, COL_MUTED, "Del");
+		if (g_inlen == 0 && (sound_is_playing() || g_just_played_tune)) {
+			draw_btn_tri(SAFE_L + 68, 217); draw_text_col(SAFE_L + 77, 217, COL_GREEN, "MC!");
+		} else {
+			draw_btn_tri(SAFE_L + 68, 217); draw_text_col(SAFE_L + 77, 217, COL_MUTED, "Del");
+		}
 		if (speech_is_speaking()) {
 			draw_btn_circle(SAFE_L + 101, 217); draw_text_col(SAFE_L + 109, 217, COL_AMBER, "Stop");
 		} else {
@@ -1652,9 +1685,13 @@ static void run_question(void) {
 		memcard_append_chat(mcline);
 	}
 
-	if (res.used_tool == TURN_TOOL_SOUND && res.music_title[0]) {
-		strncpy(g_last_tune_title, res.music_title, sizeof(g_last_tune_title) - 1);
-		g_last_tune_title[sizeof(g_last_tune_title) - 1] = 0;
+	g_just_played_tune = 0;
+	if (res.used_tool == TURN_TOOL_SOUND) {
+		g_just_played_tune = 1;
+		if (res.music_title[0]) {
+			strncpy(g_last_tune_title, res.music_title, sizeof(g_last_tune_title) - 1);
+			g_last_tune_title[sizeof(g_last_tune_title) - 1] = 0;
+		}
 	}
 	if (g_answer[0]) chat_update_streaming_ai(g_answer);
 	if (!g_is_selftest) {
@@ -1768,23 +1805,32 @@ static void do_memcard_save(int slot) {
 	}
 }
 
-static void open_art_gallery(void) {
-	if (art_slot_count() == 0 && memcard_gallery_count() > 0) {
-		int cnt = memcard_gallery_count();
-		int start = (cnt >= 2) ? 1 : 0;
-		for (int idx = start; idx >= 0; idx--) {
-			char ttl[36];
-			DrawOp ops[DRAW_MAX_OPS];
-			int n = memcard_gallery_get(idx, ttl, sizeof(ttl), ops, DRAW_MAX_OPS);
-			if (n > 0) {
-				art_set(ops, n);
-				art_set_title(ttl);
-			}
+static void save_last_tune_to_jukebox(void) {
+	uint16_t jf[MC_JUKEBOX_NOTES];
+	uint8_t  jd[MC_JUKEBOX_NOTES];
+	int jsty = -1;
+	int jn = sound_get_last_tune(&jsty, jf, jd, MC_JUKEBOX_NOTES);
+	if (jn > 0) {
+		const char *tt = g_last_tune_title[0] ? g_last_tune_title : "Saved SPU Tune";
+		if (memcard_jukebox_save(tt, jsty, jf, jd, jn) == 0) {
+			g_just_played_tune = 0;
+			char jmsg[48];
+			snprintf(jmsg, sizeof(jmsg), "Saved \"%s\" to Jukebox!", tt);
+			chat_push_line(CL_TOOL, jmsg);
+			sound_sfx(SFX_SAVE);
 		}
+	} else {
+		sound_sfx(SFX_DEL);
 	}
-	if (art_slot_count() > 0) {
+}
+
+static void open_art_gallery(void) {
+	if (memcard_gallery_count() > 0) {
 		sound_sfx(SFX_SEND);
-		art_view();
+		art_view_ex(1);
+	} else if (art_slot_count() > 0) {
+		sound_sfx(SFX_SEND);
+		art_view_ex(0);
 	} else {
 		sound_sfx(SFX_DEL);
 	}
@@ -1836,21 +1882,7 @@ static void input_loop(void) {
 			if (dpad_trig(PAD_UP))   { g_drawer_sel = (g_drawer_sel + total - 1) % total; sound_sfx(SFX_MOVE); }
 			if (dpad_trig(PAD_DOWN)) { g_drawer_sel = (g_drawer_sel + 1) % total; sound_sfx(SFX_MOVE); }
 			if (pressed(PAD_SQUARE) && g_menu_screen == MENU_JUKEBOX) {
-				uint16_t jf[MC_JUKEBOX_NOTES];
-				uint8_t  jd[MC_JUKEBOX_NOTES];
-				int jsty = -1;
-				int jn = sound_get_last_tune(&jsty, jf, jd, MC_JUKEBOX_NOTES);
-				if (jn > 0) {
-					const char *tt = g_last_tune_title[0] ? g_last_tune_title : "Saved SPU Tune";
-					if (memcard_jukebox_save(tt, jsty, jf, jd, jn) == 0) {
-						char jmsg[48];
-						snprintf(jmsg, sizeof(jmsg), "Saved \"%s\" to Jukebox!", tt);
-						chat_push_line(CL_TOOL, jmsg);
-						sound_sfx(SFX_SAVE);
-					}
-				} else {
-					sound_sfx(SFX_DEL);
-				}
+				save_last_tune_to_jukebox();
 			} else if (pressed(PAD_TRIANGLE) && g_menu_screen == MENU_JUKEBOX && g_drawer_sel >= 1) {
 				if (memcard_jukebox_delete(g_drawer_sel - 1) == 0) {
 					sound_sfx(SFX_DEL);
@@ -2062,8 +2094,12 @@ static void input_loop(void) {
 				g_inlen = 0; g_input[0] = 0; update_suggestions();
 			}
 		}
-		if (pressed(PAD_TRIANGLE) && g_inlen > 0) {
-			g_input[--g_inlen] = 0; sound_sfx(SFX_DEL); update_suggestions();
+		if (pressed(PAD_TRIANGLE)) {
+			if (g_inlen == 0 && (sound_is_playing() || g_just_played_tune)) {
+				save_last_tune_to_jukebox();
+			} else if (g_inlen > 0) {
+				g_input[--g_inlen] = 0; sound_sfx(SFX_DEL); update_suggestions();
+			}
 		}
 		if (pressed(PAD_SQUARE) && g_inlen > 0 && g_inlen < (int)sizeof(g_input) - 2) {
 			g_input[g_inlen++] = ' '; g_input[g_inlen] = 0; sound_sfx(SFX_TYPE); update_suggestions();

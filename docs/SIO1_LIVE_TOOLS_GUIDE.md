@@ -67,7 +67,7 @@ Every target (real Fat PS1 + ESP32, PCSX-Redux, and EmulatorJS) uses the exact s
 
 ## 4. Target B — Browser Demo (`EmulatorJS` RAM Mailbox)
 
-Because browser emulators do not expose raw TCP sockets, PSXGPT exports a discoverable 624-byte Main RAM mailbox (`g_psxgpt_net_mailbox`, magic `0x54454E50` `'PNET'`, offset `0x04C768` in the `v4.1` build; check `mipsel-none-elf-nm` for custom builds):
+Because browser emulators do not expose raw TCP sockets, PSXGPT exports a discoverable 624-byte Main RAM mailbox (`g_psxgpt_net_mailbox`, magic `0x54454E50` `'PNET'`, offset `0x04CAE8` in the `v4.1` build; check `mipsel-none-elf-nm` for custom builds):
 
 ```c
 typedef struct {

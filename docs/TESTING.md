@@ -9,7 +9,7 @@ PSXGPT is built and tested strictly against stock retail PlayStation 1 hardware 
 | Verification Level | Current Status (`v4.1`) | What it proves | What it does NOT prove |
 |---|---|---|---|
 | **1. Emulator Runtime Verification** | **Verified** (Mednafen 1.32.1, PCSX-Redux `-2mb -1mbvram`, EmulatorJS) | Cold BIOS boot, all 6 brains, CD streaming, VRAM/SPU cache swaps, 48 kHz SPU BGM/music/7-voice speech WAV output, 8 KiB Memory Card flash write + cold-reboot reload, opt-in `SIO1` TCP & browser mailbox | Does not guarantee identical drive-seek timing or laser tolerances on every physical console revision |
-| **2. Source Inspection & Reproducible Build** | **Verified** ([docs/BUILDING.md](BUILDING.md)) | Clean PSn00bSDK 0.24 build reproduces the exact shipped `PSXCHAT.EXE` bit-for-bit (`SHA-256: 3bcdbf0f...`, `_end = 0x801F3ED8`, `48.29 KiB` free stack, zero `-Wall -Wextra` warnings) | Does not replace physical console execution |
+| **2. Source Inspection & Reproducible Build** | **Verified** ([docs/BUILDING.md](BUILDING.md)) | Clean PSn00bSDK 0.24 build reproduces the exact shipped `PSXCHAT.EXE` bit-for-bit (`SHA-256: 66290161...`, `_end = 0x801F3E58`, `48.41 KiB` free stack, zero `-Wall -Wextra` warnings) | Does not replace physical console execution |
 | **3. Physical PlayStation 1 Console** | **Pending community & creator hardware testing** | Real laser/CD-R or ODE reads, NTSC/PAL video output on real TVs/scalers, real Sony Memory Card flash timing, long-session stability | Single console pass does not cover every SCPH revision / modchip / ODE combination |
 
 ---

@@ -25,54 +25,54 @@
 (() => {
   "use strict";
 
-  // PSXGPT 4.1 PS1 Main RAM symbol offsets (psxgpt_chat.elf, _end=0x801F3ED8)
-  const OFF_SND_DATA      = 0x04A510;
+  // PSXGPT 4.1 PS1 Main RAM symbol offsets (psxgpt_chat.elf, _end=0x801F3E58)
+  const OFF_SND_DATA      = 0x04A884;
   const SND_DATA_BLOCKS   = 172;       // 2752 bytes / 16
-  const OFF_VOX_DUCK      = 0x04CAA4;  // u8: 16=100% BGM, 5=~31% BGM during speech
-  const OFF_PLAY_STYLE    = 0x04CAAC;
-  const OFF_BGM_ON        = 0x04CAB0;
-  const OFF_SFX_ON        = 0x04CAB4;
-  const OFF_VOX_PITCH     = 0x04CAB8;  // u16: SPU pitch (0x0400 = 11,025 Hz)
-  const OFF_MOD_FADE      = 0x04CC8A;
-  const OFF_MOD_ACTIVE    = 0x04CC8C;
-  const OFF_MOD_ROW       = 0x04CC98;
-  const OFF_MOD_ORD       = 0x04CC99;
-  const OFF_BGM_LOADED    = 0x04CC9C;
-  const OFF_BGM_PAT_BYTES = 0x04CCA0;
-  const OFF_BGM_N_EFF     = 0x04CCA2;
-  const OFF_BGM_N_PAT     = 0x04CCA4;
-  const OFF_BGM_SONG_LEN  = 0x04CCA6;
-  const OFF_BGM_N_SMP     = 0x04CCA8;
-  const OFF_SFX_PLAYING   = 0x04CCAC;
-  const OFF_SFX_NEXT      = 0x04CCB0;
-  const OFF_SFX_POS       = 0x04CCB4;
-  const OFF_SFX_LEN       = 0x04CCB8;
-  const OFF_SFX_DUR       = 0x04CCBC;
-  const OFF_SFX_FREQ      = 0x04CCC4;
-  const OFF_PLAY_DELAY    = 0x04CCD8;
-  const OFF_GAP_FRAME     = 0x04CCDC;
-  const OFF_PLAYING       = 0x04CCE0;
-  const OFF_SEQ_POS       = 0x04CCE4;
-  const OFF_SEQ_LEN       = 0x04CCE8;
-  const OFF_NEXT_FRAME    = 0x04CCEC;
-  const OFF_READY         = 0x04CCF0;
-  const OFF_FRAME         = 0x04CCF4;
-  const OFF_VOX_ECHO      = 0x04CD08;  // s32: 1 for Deep preset subtle slapback echo
-  const OFF_VOX_SIG_OFF   = 0x04CD14;  // u32: byte offset of 8-byte utterance signature
-  const OFF_VOX_CRC       = 0x04CD18;  // u32: full-utterance FNV-1a checksum (4 B/block)
-  const OFF_VOX_BLOCKS    = 0x04CD1C;  // u32: continuous ADPCM blocks at SPU 0x0B200
-  const OFF_VOX_SEQ       = 0x04CD20;  // u32: monotonic utterance sequence counter
-  const OFF_VOX_SPEAKING  = 0x04CD24;  // s32: 1 while hardware Voice 9 is active
-  const OFF_VOX_SIG       = 0x04CD0C;  // u8[8]: 8-byte utterance signature at voxSigOff
-  const OFF_INFER_LOG     = 0x07E964;
-  const OFF_MOD_CH        = 0x1F0F20;  // ModChan[4], 12 bytes each
-  const OFF_BGM_PAT_DATA  = 0x1F0F70;  // u8[5120]
-  const OFF_BGM_EFF_TBL   = 0x1F22F0;  // u8[128]
-  const OFF_BGM_PAT_OFFS  = 0x1F2370;  // u16[32]
-  const OFF_BGM_ORDERS    = 0x1F23A0;  // u8[128]
-  const OFF_BGM_SMPS      = 0x1F2420;  // BgmSample[16], 8 bytes each
-  const OFF_SEQ_DUR       = 0x1F24D0;  // u16[16]
-  const OFF_SEQ_FREQ      = 0x1F24F0;  // u16[16]
+  const OFF_VOX_DUCK      = 0x04CE24;  // u8: 16=100% BGM, 5=~31% BGM during speech
+  const OFF_PLAY_STYLE    = 0x04CE2C;
+  const OFF_BGM_ON        = 0x04CE30;
+  const OFF_SFX_ON        = 0x04CE34;
+  const OFF_VOX_PITCH     = 0x04CE38;  // u16: SPU pitch (0x0400 = 11,025 Hz)
+  const OFF_MOD_FADE      = 0x04D012;
+  const OFF_MOD_ACTIVE    = 0x04D014;
+  const OFF_MOD_ROW       = 0x04D020;
+  const OFF_MOD_ORD       = 0x04D021;
+  const OFF_BGM_LOADED    = 0x04D024;
+  const OFF_BGM_PAT_BYTES = 0x04D028;
+  const OFF_BGM_N_EFF     = 0x04D02A;
+  const OFF_BGM_N_PAT     = 0x04D02C;
+  const OFF_BGM_SONG_LEN  = 0x04D02E;
+  const OFF_BGM_N_SMP     = 0x04D030;
+  const OFF_SFX_PLAYING   = 0x04D034;
+  const OFF_SFX_NEXT      = 0x04D038;
+  const OFF_SFX_POS       = 0x04D03C;
+  const OFF_SFX_LEN       = 0x04D040;
+  const OFF_SFX_DUR       = 0x04D044;
+  const OFF_SFX_FREQ      = 0x04D04C;
+  const OFF_PLAY_DELAY    = 0x04D060;
+  const OFF_GAP_FRAME     = 0x04D064;
+  const OFF_PLAYING       = 0x04D068;
+  const OFF_SEQ_POS       = 0x04D06C;
+  const OFF_SEQ_LEN       = 0x04D070;
+  const OFF_NEXT_FRAME    = 0x04D074;
+  const OFF_READY         = 0x04D078;
+  const OFF_FRAME         = 0x04D07C;
+  const OFF_VOX_ECHO      = 0x04D090;  // s32: 1 for Deep preset subtle slapback echo
+  const OFF_VOX_SIG_OFF   = 0x04D09C;  // u32: byte offset of 8-byte utterance signature
+  const OFF_VOX_CRC       = 0x04D0A0;  // u32: full-utterance FNV-1a checksum (4 B/block)
+  const OFF_VOX_BLOCKS    = 0x04D0A4;  // u32: continuous ADPCM blocks at SPU 0x0B200
+  const OFF_VOX_SEQ       = 0x04D0A8;  // u32: monotonic utterance sequence counter
+  const OFF_VOX_SPEAKING  = 0x04D0AC;  // s32: 1 while hardware Voice 9 is active
+  const OFF_VOX_SIG       = 0x04D094;  // u8[8]: 8-byte utterance signature at voxSigOff
+  const OFF_INFER_LOG     = 0x07E8E4;
+  const OFF_MOD_CH        = 0x1F0EA0;  // ModChan[4], 12 bytes each
+  const OFF_BGM_PAT_DATA  = 0x1F0EF0;  // u8[5120]
+  const OFF_BGM_EFF_TBL   = 0x1F2270;  // u8[128]
+  const OFF_BGM_PAT_OFFS  = 0x1F22F0;  // u16[32]
+  const OFF_BGM_ORDERS    = 0x1F2320;  // u8[128]
+  const OFF_BGM_SMPS      = 0x1F23A0;  // BgmSample[16], 8 bytes each
+  const OFF_SEQ_DUR       = 0x1F2450;  // u16[16]
+  const OFF_SEQ_FREQ      = 0x1F2470;  // u16[16]
   const VOICE_SPU_BASE    = 0x0B200;   // Live Klatt/SAM ADPCM stream in free SPU RAM
 
   const ANCHOR_BYTES = Array.from("INFER_V3_READY vocab=4096").map((c) => c.charCodeAt(0));
@@ -150,6 +150,41 @@
   let prevMusicKey = "";
   let prevSfxKey = "";
   let running = false;
+  let lastTickMs = 0;
+  let stalledPaused = false;
+
+  function pauseForStall() {
+    if (stalledPaused) return;
+    stalledPaused = true;
+    stopVoice(sfxVoice, 0.005);
+    sfxVoice = null;
+    prevSfxKey = "";
+    stopAllMusic();
+    prevMusicKey = "";
+    if (actx && actx.state === "running") {
+      actx.suspend().catch(() => {});
+    }
+  }
+
+  function resumeFromStall() {
+    if (!stalledPaused) return;
+    stalledPaused = false;
+    if (actx && actx.state === "suspended" && !userMuted) {
+      actx.resume().catch(() => {});
+    }
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) pauseForStall();
+    else resumeFromStall();
+  });
+
+  setInterval(() => {
+    if (!running || !actx) return;
+    if (document.hidden || (lastTickMs > 0 && performance.now() - lastTickMs > 260)) {
+      pauseForStall();
+    }
+  }, 200);
 
   function ensureAudioContext() {
     if (actx) {
@@ -597,6 +632,12 @@
   function tick() {
     if (!running) return;
     requestAnimationFrame(tick);
+    lastTickMs = performance.now();
+    if (document.hidden) {
+      pauseForStall();
+      return;
+    }
+    if (stalledPaused) resumeFromStall();
 
     const heap = getHeapU8();
     if (!heap) return;

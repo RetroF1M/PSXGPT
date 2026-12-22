@@ -13,9 +13,9 @@
 (() => {
   "use strict";
 
-  // PSXGPT 4.1 PS1 Main RAM symbol offsets (psxgpt_chat.elf, _end=0x801F3ED8)
-  const OFF_NET_MAILBOX = 0x04C768;
-  const OFF_NET_STATUS  = 0x04CC68;
+  // PSXGPT 4.1 PS1 Main RAM symbol offsets (psxgpt_chat.elf, _end=0x801F3E58)
+  const OFF_NET_MAILBOX = 0x04CAE8;
+  const OFF_NET_STATUS  = 0x04CFF0;
   const NET_MAGIC       = 0x54454E50; // 'PNET'
   const CMD_IDLE        = 0;
   const CMD_REQ         = 1;

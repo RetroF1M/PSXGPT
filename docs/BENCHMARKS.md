@@ -18,7 +18,7 @@ Measured on stock retail PS1 clock (`33.8688 MHz`, `2 MiB` Main RAM, `1 MiB` VRA
 | **Cold Brain Swap (2× CD-ROM Stream)** | **~4.15 s** (`249` VBlanks) | 128-sector burst read of `855 KiB` `.qexpert` from `EXPERTS.PAK` + CRC32 verification |
 | **On-PS1 Speech Synthesis Latency** | **0.37 – 0.43 s** (Mednafen) | Time from `speech_say("Hello! PSXGPT ready.")` (`888` ADPCM blocks, ~2.25 s audio) to Hardware Voice 9 key-on via KSEG1 DMA4 |
 | **Memory Card Save (Real Flash Timing)** | **7.21 s** (Mednafen) | Full 8 KiB block write + readback CRC32 verification under Mednafen cycle-accurate serial flash timing |
-| **Retail Stack Headroom** | **48.29 KiB** (`_end = 0x801F3ED8`) | `0x80200000 - 0x801F3ED8 = 49,448 B` (`48.27 KiB` below `SP = 0x801FFFF0`; hard build floor `_end <= 0x801F3F00`) |
+| **Retail Stack Headroom** | **48.41 KiB** (`_end = 0x801F3E58`) | `0x80200000 - 0x801F3E58 = 49,576 B` (`48.40 KiB` below `SP = 0x801FFFF0`; hard build floor `_end <= 0x801F3F00`) |
 
 ---
 

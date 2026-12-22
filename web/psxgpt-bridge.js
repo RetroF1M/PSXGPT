@@ -156,14 +156,14 @@
   let curPage = 0;  // PSXGPT starts on page 0
   let ps1RamBase = -1;
 
-  // PSXGPT 4.1 PS1 Main RAM offsets (verified from psxgpt_chat.elf, _end=0x801F3ED8)
-  const OFF_INFER_LOG   = 0x0007E964;
-  const OFF_DRAWER_OPEN = 0x0004CB04;
-  const OFF_STATE       = 0x0004CB0C;
-  const OFF_INLEN       = 0x0004CB18;
-  const OFF_MC_HAS_SAVE = 0x0004CBC4;
-  const OFF_INPUT       = 0x0004D198;
-  const OFF_MC_SAVECNT  = 0x001E7400 + 0x210;
+  // PSXGPT 4.1 PS1 Main RAM offsets (verified from psxgpt_chat.elf, _end=0x801F3E58)
+  const OFF_INFER_LOG   = 0x0007E8E4;
+  const OFF_DRAWER_OPEN = 0x0004CE84;
+  const OFF_STATE       = 0x0004CE8C;
+  const OFF_INLEN       = 0x0004CE98;
+  const OFF_MC_HAS_SAVE = 0x0004CF48;
+  const OFF_INPUT       = 0x0004D518;
+  const OFF_MC_SAVECNT  = 0x001E7380 + 0x210;
   const ANCHOR_BYTES    = Array.from("INFER_V3_READY vocab=4096").map((c) => c.charCodeAt(0));
 
   // ---------- Browser IndexedDB Virtual Memory Card Persistence ----------

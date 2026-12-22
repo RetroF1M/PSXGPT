@@ -117,15 +117,14 @@ static const int16_t DISC_SIN[13] = {
 		b += (PRIM_SIZE); \
 	} while (0)
 
-uint8_t *art_emit(uint32_t *ot_tail, uint8_t *buf) {
+uint8_t *art_emit_ops(const DrawOp *ops, int nart, uint32_t *ot_tail, uint8_t *buf) {
 	uint8_t *prims[ART_MAX_PRIMS];
 	int np = 0;
 	uint8_t *b = buf;
 	int cr = 255, cg = 255, cb = 255;
 	int cleared = 0;
 
-	const DrawOp *ops = g_nslots ? g_slots[g_cur_slot] : NULL;
-	int nart = g_nslots ? g_slot_n[g_cur_slot] : 0;
+	if (!ops || nart < 0) nart = 0;
 
 	for (int i = 0; i < nart; i++) {
 		if (ops[i].op == DOP_CLEAR || ops[i].op == DOP_GRAD) {
@@ -214,4 +213,10 @@ uint8_t *art_emit(uint32_t *ot_tail, uint8_t *buf) {
 	for (int i = np - 1; i >= 0; i--)
 		addPrim(ot_tail, (void *)prims[i]);
 	return b;
+}
+
+uint8_t *art_emit(uint32_t *ot_tail, uint8_t *buf) {
+	const DrawOp *ops = g_nslots ? g_slots[g_cur_slot] : NULL;
+	int nart = g_nslots ? g_slot_n[g_cur_slot] : 0;
+	return art_emit_ops(ops, nart, ot_tail, buf);
 }

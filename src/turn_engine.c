@@ -1063,7 +1063,7 @@ static void run_neural_dream_art(TurnState *st, const char *raw_input,
         char title[48];
         title[0] = 0;
         build_fallback_dream_art(raw_input, vbl_salt, cb, res, title, sizeof(title));
-        strcpy(res->tool_badge, "[DREAM ART]");
+        strcpy(res->tool_badge, "[DREAM]");
         if (cb && cb->on_tool_badge) cb->on_tool_badge(res->tool_badge);
         format_dream_reply(res->answer, sizeof(res->answer), title, vbl_salt ^ turn_hash_str(title));
         res->used_tool = TURN_TOOL_DREAM_FALLBACK;
@@ -1169,7 +1169,7 @@ static void run_neural_dream_art(TurnState *st, const char *raw_input,
         build_fallback_dream_art(raw_input, vbl_salt, cb, res, title, sizeof(title));
     }
     if (scene_ok) {
-        strcpy(res->tool_badge, "[DRAW 3.5]");
+        strcpy(res->tool_badge, "[ART LIB]");
         if (cb && cb->on_tool_badge) cb->on_tool_badge(res->tool_badge);
         snprintf(res->answer, sizeof(res->answer), "%s", pick_draw_reply(vbl_salt ^ turn_hash_str(raw_input)));
         res->used_tool = TURN_TOOL_DRAW;
@@ -1190,7 +1190,8 @@ static void run_neural_dream_art(TurnState *st, const char *raw_input,
     st->name_in_kv = 0;
 }
 
-static void run_neural_compose(TurnState *st, uint32_t pos_after_asst,
+static void run_neural_compose(TurnState *st, const char *raw_input,
+                               uint32_t pos_after_asst, uint32_t vbl_salt,
                                const TurnCallbacks *cb, TurnResult *res) {
     uint32_t ctx_lim = infer_ctx_max() - 8;
     uint32_t pos = pos_after_asst;
@@ -1227,11 +1228,24 @@ static void run_neural_compose(TurnState *st, uint32_t pos_after_asst,
         strcpy(res->tool_payload, "compose chill C5 10 E5 10 G5 10 A5 12 G5 16");
         arc = tools_exec(res->tool_payload, res->tool_raw_ans, sizeof(res->tool_raw_ans));
     }
-    strcpy(res->tool_badge, "[SOUND 3.0]");
+    strcpy(res->tool_badge, "[AI COMPOSE]");
     if (cb && cb->on_tool_badge) cb->on_tool_badge(res->tool_badge);
     res->used_tool = TURN_TOOL_SOUND;
-    snprintf(res->answer, sizeof(res->answer),
-             arc == 0 ? "Playing your tune on the PlayStation SPU!" : "Could not play that melody.");
+    if (arc == 0) {
+        if (st->is_selftest) {
+            snprintf(res->answer, sizeof(res->answer), "Playing your tune on the PlayStation SPU!");
+        } else {
+            char mtitle[28];
+            mtitle[0] = 0;
+            turn_invent_music_title(raw_input, sound_last_style(), vbl_salt, mtitle, sizeof(mtitle));
+            strncpy(res->music_title, mtitle, sizeof(res->music_title) - 1);
+            res->music_title[sizeof(res->music_title) - 1] = 0;
+            format_music_reply(res->answer, sizeof(res->answer), mtitle,
+                               vbl_salt ^ turn_hash_str(mtitle), 1);
+        }
+    } else {
+        snprintf(res->answer, sizeof(res->answer), "Could not play that melody.");
+    }
     if (cb && cb->on_stream_ai) cb->on_stream_ai(res->answer);
     infer_reset_kv();
     st->kv_pos = 0;
@@ -1350,7 +1364,7 @@ static void finalize_tool_payload(TurnState *st, const char *raw_input,
     } else if (is_science) {
         strcpy(res->tool_badge, "[SCIENCE]");
     } else if (is_draw && turn_pay_starts_ci(pay, "scene")) {
-        strcpy(res->tool_badge, "[DRAW 3.5]");
+        strcpy(res->tool_badge, "[ART LIB]");
     } else {
         const char *p0 = pay;
         while (*p0 == ' ') p0++;
@@ -1769,7 +1783,7 @@ int turn_run(TurnState *st, const char *raw_input, uint32_t rng_seed,
             if (want_draw)
                 run_neural_dream_art(st, raw_input, pos_after_asst, vbl_salt, cb, res);
             else
-                run_neural_compose(st, pos_after_asst, cb, res);
+                run_neural_compose(st, raw_input, pos_after_asst, vbl_salt, cb, res);
             used_tool = 1;
             stop = 1;
         }
@@ -1859,9 +1873,16 @@ int turn_run(TurnState *st, const char *raw_input, uint32_t rng_seed,
                         stop = 1;
                         break;
                     }
-                    if (want_sound && !turn_pay_starts_ci(chk, "compose") && !turn_pay_starts_ci(chk, "play_music") &&
-                        !turn_pay_starts_ci(chk, "melody") && !turn_pay_starts_ci(chk, "jam")) {
-                        run_neural_compose(st, pos_after_asst, cb, res);
+                    int want_compose_only = (turn_contains_ci(raw_input, "compose") ||
+                                             turn_contains_ci(raw_input, "jam") ||
+                                             turn_contains_ci(raw_input, "write a song") ||
+                                             turn_contains_ci(raw_input, "write a melody") ||
+                                             turn_contains_ci(raw_input, "write music"));
+                    if (want_sound && (
+                        (!turn_pay_starts_ci(chk, "compose") && !turn_pay_starts_ci(chk, "play_music") &&
+                         !turn_pay_starts_ci(chk, "melody") && !turn_pay_starts_ci(chk, "jam")) ||
+                        (want_compose_only && !turn_pay_starts_ci(chk, "compose") && !turn_pay_starts_ci(chk, "jam")))) {
+                        run_neural_compose(st, raw_input, pos_after_asst, vbl_salt, cb, res);
                         stop = 1;
                         break;
                     }

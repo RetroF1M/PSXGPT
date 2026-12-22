@@ -41,10 +41,10 @@ With PSn00bSDK 0.24 (`mipsel-none-elf-gcc` 12.3.0), a clean unmodified build of 
 
 ```bash
 mipsel-none-elf-nm build/psxgpt_chat.elf | grep ' _end$'
-# Expected: ffffffff801f3ed8 B _end  (48.29 KiB free retail stack below 0x80200000)
+# Expected: ffffffff801f3e58 B _end  (48.41 KiB free retail stack below 0x80200000)
 
 sha256sum build/psxgpt_chat.exe
-# Expected: 3bcdbf0f4a35ff050a4f31a575221b342548bfed8d6059c7bf5c231760ff288f
+# Expected: 6629016108e650e4fb86b529b5f7b3c32ae3db6e367bde071b15304e3831728c
 ```
 
 > **Retail Hardware Floor:** If you modify the C code, always verify `_end <= 0x801F3F00` (`>= 48.25 KiB` free stack below `0x80200000`) and keep all SPU audio addresses strictly `< 0x20000` so they never collide with the `384 KiB` SPU Software Brain Cache.

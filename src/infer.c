@@ -74,7 +74,7 @@ static uint64_t isqrt64(uint64_t n) {
 static int32_t inv_exp2_lut[EXP_LUT_N + 1];
 static int exp2_ready = 0;
 
-static void build_exp2_lut(void) {
+static __attribute__((optimize("Os"))) void build_exp2_lut(void) {
     if (exp2_ready) return;
     int32_t y = 178;
     int64_t y2 = ((int64_t)y * y) >> 16;
@@ -565,7 +565,7 @@ static inline void topk_push_unique(TopK *tk, uint32_t id, int64_t s) {
     topk_push(tk, id, s);
 }
 
-static uint32_t topk_sample(const TopK *tk) {
+static __attribute__((optimize("Os"))) uint32_t topk_sample(const TopK *tk) {
     if (tk->n <= 0) return 2;
     int64_t smax = tk->sc[0];
     uint32_t best = tk->id[0];
@@ -670,7 +670,7 @@ static uint32_t output_select_clustered(uint32_t k, const int32_t *h_sp) {
 }
 #endif
 
-static uint32_t output_select_i16(const int16_t *h16) {
+static __attribute__((optimize("Os"))) uint32_t output_select_i16(const int16_t *h16) {
     const PsxqTensor *emb = G.t_emb;
     uint32_t nv = G.emb_vocab;
     TopK tk;
@@ -792,7 +792,7 @@ static uint32_t output_select_clustered_i16(uint32_t k, const int16_t *h16) {
 
 /* ---------------- public API ---------------- */
 
-int infer_init_shared(const uint8_t *shared_emb, uint32_t size) {
+__attribute__((optimize("Os"))) int infer_init_shared(const uint8_t *shared_emb, uint32_t size) {
     int prev_logged = G.ready_logged;
     memset(&G, 0, sizeof(G));
     G.ready_logged = prev_logged;
@@ -820,7 +820,7 @@ int infer_init_shared(const uint8_t *shared_emb, uint32_t size) {
     return 0;
 }
 
-static int infer_bind_expert_internal(const uint8_t *expert_data, uint32_t size, int check_crc) {
+static __attribute__((optimize("Os"))) int infer_bind_expert_internal(const uint8_t *expert_data, uint32_t size, int check_crc) {
     if (!G.shared_ready) return -10;
     if ((check_crc ? psxq_load(&G.exp_model, expert_data, size)
                    : psxq_load_nocrc(&G.exp_model, expert_data, size)) != 0)
@@ -878,7 +878,7 @@ const void *infer_shared_emb_tensor(void) {
     return G.shared_ready ? (const void *)G.t_emb : NULL;
 }
 
-int infer_init(const uint8_t *qmodel_data, uint32_t size) {
+__attribute__((optimize("Os"))) int infer_init(const uint8_t *qmodel_data, uint32_t size) {
     int rc = infer_init_shared(qmodel_data, size);
     if (rc != 0) return rc;
     return infer_bind_expert(qmodel_data, size);

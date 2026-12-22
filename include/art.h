@@ -25,4 +25,7 @@ void art_select_slot(int idx);   /* switch displayed slot (0 or 1) */
  * chaining them into the OT list headed at ot_tail. */
 uint8_t *art_emit(uint32_t *ot_tail, uint8_t *buf);
 
+/* Emit prims for an explicit DrawOp array (used by Saved MC Art Gallery viewer). */
+uint8_t *art_emit_ops(const DrawOp *ops, int nart, uint32_t *ot_tail, uint8_t *buf);
+
 #endif
