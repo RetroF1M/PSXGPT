@@ -6,7 +6,7 @@
   <img src="docs/screenshots/start_screen.png" alt="PSXGPT Start Screen on PlayStation 1" width="480" />
 </p>
 
-**PSXGPT 4.1** is an offline-first multimodal tiny LLM running natively on original **1994 PlayStation 1** hardware, with opt-in live retro speech synthesis and experimental online lookup tools. Everything neural — plus all speech synthesis — runs directly on the console's 33.8 MHz CPU, 2 MB of RAM, SPU sound chip, CD-ROM drive, and Memory Card — no cloud LLM and no PC doing the thinking behind the scenes.
+**PSXGPT** is an offline-first multimodal tiny LLM running natively on original **1994 PlayStation 1** hardware, with opt-in live retro speech synthesis and experimental online lookup tools. Everything neural — plus all speech synthesis — runs directly on the console's 33.8 MHz CPU, 2 MB of RAM, SPU sound chip, CD-ROM drive, and Memory Card — no cloud LLM and no PC doing the thinking behind the scenes.
 
 It chats casually, speaks its replies aloud with 7 live retro formant voices, tries to draw pictures from scratch, generates abstract art, composes short melodies on the PS1 sound chip, and handles basic algebra, percentages, and science questions. To help out the tiny 1.4M models, the disc also carries 2.38 million offline Wikipedia summaries, 547 offline science guides, a 30,000+ shape drawing library, and 21,000+ melodies. An optional **Experimental Online Tools** mode (OFF by default) can also pull live weather, world clock, sports standings, currency, recipes, and live Wikipedia — web tools work over the PS1 serial port, or EmulatorJS — running 100% on the PS1 with no cloud LLM.
 
@@ -156,7 +156,7 @@ The browser demo in `web/` is MIT-licensed (see [LICENSE](LICENSE)). Because som
 
 All builds are verified against stock retail PS1 hardware limits (`-2mb -1mbvram`, no expansion RAM).
 
-| Spec | PSXGPT 4.1 |
+| Spec | PSXGPT  |
 |---|---|
 | Target Hardware | MIPS R3000A @ 33.8688 MHz + GTE, 2 MiB Main RAM, 1 MiB VRAM, 512 KiB SPU RAM |
 | Model Topology | 6-Brain Disc-Swapped MoE (7-layer, 128-wide Transformers sharing one embedding table + 25 KiB int8 MLP router) |
@@ -165,7 +165,7 @@ All builds are verified against stock retail PS1 hardware limits (`-2mb -1mbvram
 | Live Speech Engine | Clean-room 32-bit Klatt cascade + NRL G2P -> 11,025 Hz Sony 4-bit ADPCM in `83.5 KiB` SPU RAM (`0x0B200..0x1FFF0`), 7 voices + auto-breath |
 | Free Retail Stack | 48.29 KiB (`_end = 0x801F3ED8`, ceiling `0x801F3F00`) |
 | Inference Throughput | 2.5 to 2.6 tok/s on retail PS1 clock |
-| Expert Swap Latency | ~0.62s warm L2 cache hit (37 VBlanks) / ~4.15s cold 2x CD stream (249 VBlanks) |
+| Expert Swap Latency | ~0.62s warm L2 cache hit (37 VBlanks) / ~5s cold 2x CD stream (249 VBlanks) |
 | Disc Footprint | 387.79 MiB (`406,623,168` B, 13 ISO files, ~252 MiB free on CD) |
 
 ### Brains
