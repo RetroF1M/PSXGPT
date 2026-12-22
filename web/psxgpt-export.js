@@ -666,6 +666,7 @@
       if (freqHz < 20) return;
       const fc = Math.min(3200, freqHz);
       const src = offCtx.createBufferSource();
+      src._psxgptSpuNode = true;
       src.buffer = sndDesc.buffer;
       src.playbackRate.setValueAtTime((fc * 200) / SR, tStart);
       if (sndDesc.looped) {
@@ -842,20 +843,31 @@
     }
   }
 
+  let previewSeq = 0;
+
   async function previewTrack(track) {
+    const mySeq = ++previewSeq;
     for (const n of previewNodes) {
       try { n.stop(); } catch (_) {}
     }
     previewNodes = [];
+    const spu = window.PSXGPT_SPU_AUDIO;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     if (!previewCtx) previewCtx = new AC();
     if (previewCtx.state === "suspended") await previewCtx.resume();
     const rendered = await renderTrackOffline(track);
+    if (mySeq !== previewSeq) return;
     const src = previewCtx.createBufferSource();
     src._psxgptSpuNode = true;
     src.buffer = rendered;
     src.connect(previewCtx.destination);
+    if (spu && typeof spu.setMicDuck === "function") spu.setMicDuck(true);
+    src.onended = () => {
+      if (mySeq === previewSeq && spu && typeof spu.setMicDuck === "function") {
+        spu.setMicDuck(false);
+      }
+    };
     src.start();
     previewNodes.push(src);
   }

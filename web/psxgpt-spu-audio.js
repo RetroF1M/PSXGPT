@@ -104,7 +104,8 @@
   if (window.AudioBufferSourceNode) {
     const origStart = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...args) {
-      if (!this._psxgptSpuNode && !nativeAudioDetected) {
+      const isOffline = (typeof OfflineAudioContext !== "undefined" && this.context instanceof OfflineAudioContext);
+      if (!this._psxgptSpuNode && !isOffline && !nativeAudioDetected) {
         try {
           if (this.buffer && this.buffer.numberOfChannels > 0) {
             const ch = this.buffer.getChannelData(0);
