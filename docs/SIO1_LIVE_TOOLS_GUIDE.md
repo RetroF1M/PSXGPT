@@ -1,4 +1,4 @@
-# PSXGPT — Experimental Online Tools Guide (`SIO1` + Emulators + EmulatorJS + Untested Hardware Spec)
+# PSXGPT 4.1 — Experimental Online Tools Guide (`SIO1` + Emulators + EmulatorJS + Untested Hardware Spec)
 
 > **100% Offline First & Zero Cloud LLM:**
 > Online Search (**Experimental Live Tools**) is **OFF by default** (`Settings -> [Online Search: OFF]`). Web tools work over the PS1 serial port, or EmulatorJS — running 100% on the PS1. When enabled, PSXGPT still runs **100% of its neural inference, routing, and chat strictly on the 1994 PlayStation 1's int8 transformer** — the external bridge acts solely as a raw factual ASCII snippet retriever across **free, keyless public APIs** (Open-Meteo Weather & World Clock, ESPN Sports Scores & Standings, Open Exchange Rate, Free Dictionary, TheMealDB Recipes, TVMaze, OpenLibrary, Wikipedia REST/Extracts via `certifi`, DuckDuckGo Instant, and Google News RSS).
@@ -67,7 +67,7 @@ Every target (real Fat PS1 + ESP32, PCSX-Redux, and EmulatorJS) uses the exact s
 
 ## 4. Target B — Browser Demo (`EmulatorJS` RAM Mailbox)
 
-Because browser emulators do not expose raw TCP sockets, PSXGPT exports a discoverable 624-byte Main RAM mailbox (`g_psxgpt_net_mailbox`, magic `0x54454E50` `'PNET'`, offset `0x048828` in PS1 2 MiB RAM):
+Because browser emulators do not expose raw TCP sockets, PSXGPT 4.1 exports a discoverable 624-byte Main RAM mailbox (`g_psxgpt_net_mailbox`, magic `0x54454E50` `'PNET'`, offset `0x04C768` in PS1 2 MiB RAM):
 
 ```c
 typedef struct {

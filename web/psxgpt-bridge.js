@@ -134,6 +134,9 @@
   const audioToggleBtn  = document.getElementById("audioToggleBtn");
   const chatForm        = document.getElementById("chatForm");
   const chatInput       = document.getElementById("chatInput");
+  const micBtn          = document.getElementById("micBtn");
+  const fsMicOverlay    = document.getElementById("fsMicOverlay");
+  const fsMicText       = document.getElementById("fsMicText");
   const sendBtn         = document.getElementById("sendBtn");
   const cancelTypeBtn   = document.getElementById("cancelTypeBtn");
   const typingProgress  = document.getElementById("typingProgress");
@@ -153,14 +156,14 @@
   let curPage = 0;  // PSXGPT starts on page 0
   let ps1RamBase = -1;
 
-  // PSXGPT 4.0 PS1 Main RAM offsets (verified from psxgpt_chat.elf, _end=0x801F3E68)
-  const OFF_INFER_LOG   = 0x0007C924;
-  const OFF_DRAWER_OPEN = 0x00048BBC;
-  const OFF_STATE       = 0x00048BC4;
-  const OFF_INLEN       = 0x00048BD0;
-  const OFF_MC_HAS_SAVE = 0x00048C78;
-  const OFF_INPUT       = 0x00049218;
-  const OFF_MC_SAVECNT  = 0x001E6B00 + 0x210;
+  // PSXGPT 4.1 PS1 Main RAM offsets (verified from psxgpt_chat.elf, _end=0x801F3ED8)
+  const OFF_INFER_LOG   = 0x0007E964;
+  const OFF_DRAWER_OPEN = 0x0004CB04;
+  const OFF_STATE       = 0x0004CB0C;
+  const OFF_INLEN       = 0x0004CB18;
+  const OFF_MC_HAS_SAVE = 0x0004CBC4;
+  const OFF_INPUT       = 0x0004D198;
+  const OFF_MC_SAVECNT  = 0x001E7400 + 0x210;
   const ANCHOR_BYTES    = Array.from("INFER_V3_READY vocab=4096").map((c) => c.charCodeAt(0));
 
   // ---------- Browser IndexedDB Virtual Memory Card Persistence ----------
@@ -714,6 +717,13 @@
   function setControlsEnabled(enabled) {
     chatInput.disabled = !enabled;
     sendBtn.disabled = !enabled;
+    if (micBtn) {
+      const hasSpeechApi = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+      micBtn.disabled = !enabled || !hasSpeechApi;
+      if (!hasSpeechApi) {
+        micBtn.title = "Voice input requires Chrome, Edge, or Safari";
+      }
+    }
     if (resyncCursorBtn) resyncCursorBtn.disabled = !enabled;
     chips.forEach((c) => { c.disabled = !enabled; });
     actionBtns.forEach((b) => { b.disabled = !enabled; });
@@ -981,5 +991,429 @@
       curPage = 0;
       setStatus("Cursor reset to 'q'", true);
     });
+  }
+
+  // ---------- Reconfigurable Controls + Natural-Pause Microphone (Normal & Fullscreen) ----------
+  const CTRL_STORAGE_KEY = "psxgpt_controls_v1";
+  const MIC_PAUSE_KEY    = "psxgpt_mic_pause_v1";
+  const rebindGrid       = document.getElementById("rebindGrid");
+  const resetControlsBtn = document.getElementById("resetControlsBtn");
+  const micPauseSelect   = document.getElementById("micPauseSelect");
+
+  // Default bindings (stored as KeyboardEvent.code for layout-independent precision!)
+  const CONTROL_DEFS = [
+    { id: "mic",   label: "Microphone", btn: -1,           def: "F2",         isMic: true },
+    { id: "up",    label: "D-Pad Up",   btn: BTN.UP,       def: "ArrowUp" },
+    { id: "down",  label: "D-Pad Down", btn: BTN.DOWN,     def: "ArrowDown" },
+    { id: "left",  label: "D-Pad Left", btn: BTN.LEFT,     def: "ArrowLeft" },
+    { id: "right", label: "D-Pad Right",btn: BTN.RIGHT,    def: "ArrowRight" },
+    { id: "start", label: "START",      btn: BTN.START,    def: "Enter" },
+    { id: "sel",   label: "SELECT",     btn: BTN.SELECT,   def: "KeyV" },
+    { id: "cross", label: "Cross (X)",  btn: BTN.CROSS,    def: "KeyX" },
+    { id: "circ",  label: "Circle (O)", btn: BTN.CIRCLE,   def: "KeyZ" },
+    { id: "tri",   label: "Triangle",   btn: BTN.TRIANGLE, def: "KeyA" },
+    { id: "sqr",   label: "Square",     btn: BTN.SQUARE,   def: "KeyS" },
+    { id: "l1",    label: "L1",         btn: BTN.L1,       def: "KeyQ" },
+    { id: "r1",    label: "R1",         btn: BTN.R1,       def: "KeyE" },
+    { id: "l2",    label: "L2",         btn: BTN.L2,       def: "Tab" },
+    { id: "r2",    label: "R2",         btn: BTN.R2,       def: "KeyR" },
+  ];
+
+  function loadKeymap() {
+    const map = {};
+    for (const d of CONTROL_DEFS) map[d.id] = d.def;
+    try {
+      const saved = JSON.parse(localStorage.getItem(CTRL_STORAGE_KEY) || "null");
+      if (saved && typeof saved === "object") {
+        for (const d of CONTROL_DEFS) {
+          if (typeof saved[d.id] === "string" && saved[d.id]) map[d.id] = saved[d.id];
+        }
+      }
+    } catch (_) {}
+    return map;
+  }
+
+  function saveKeymap(map) {
+    try { localStorage.setItem(CTRL_STORAGE_KEY, JSON.stringify(map)); } catch (_) {}
+  }
+
+  function formatKeyCode(code) {
+    if (!code) return "?";
+    if (code.startsWith("Key")) return code.slice(3);
+    if (code.startsWith("Digit")) return code.slice(5);
+    if (code === "ArrowUp") return "Up";
+    if (code === "ArrowDown") return "Down";
+    if (code === "ArrowLeft") return "Left";
+    if (code === "ArrowRight") return "Right";
+    if (code === "Space") return "Space";
+    if (code === "Backquote") return "`";
+    return code;
+  }
+
+  let keymap = loadKeymap();
+  let capturingId = null;
+  let micPauseMs = 1800;
+  try {
+    const savedPause = localStorage.getItem(MIC_PAUSE_KEY);
+    if (savedPause !== null && !Number.isNaN(Number(savedPause))) {
+      micPauseMs = Number(savedPause);
+    }
+  } catch (_) {}
+  if (micPauseSelect) {
+    micPauseSelect.value = String(micPauseMs);
+    micPauseSelect.addEventListener("change", () => {
+      micPauseMs = Number(micPauseSelect.value) || 0;
+      try { localStorage.setItem(MIC_PAUSE_KEY, String(micPauseMs)); } catch (_) {}
+    });
+  }
+
+  function syncControlLabels() {
+    const micLbl = formatKeyCode(keymap.mic);
+    if (micBtn) {
+      micBtn.title = `Speak prompt (Hotkey: ${micLbl} — works in fullscreen too!)`;
+      micBtn.setAttribute("aria-label", `Voice input (${micLbl})`);
+    }
+    // Update <kbd> badges on all buttons that map to a RetroPad index
+    for (const def of CONTROL_DEFS) {
+      if (def.btn < 0) continue;
+      const lbl = formatKeyCode(keymap[def.id]);
+      document.querySelectorAll(`[data-btn="${def.btn}"] kbd`).forEach((el) => {
+        el.textContent = lbl;
+      });
+    }
+    if (rebindGrid) {
+      rebindGrid.innerHTML = "";
+      for (const def of CONTROL_DEFS) {
+        const row = document.createElement("div");
+        row.className = "rebind-item" + (def.isMic ? " mic-row" : "");
+        const span = document.createElement("span");
+        span.textContent = def.label;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "rebind-key-btn" + (capturingId === def.id ? " capturing" : "");
+        btn.textContent = capturingId === def.id ? "Press key..." : formatKeyCode(keymap[def.id]);
+        btn.addEventListener("click", () => {
+          capturingId = (capturingId === def.id) ? null : def.id;
+          syncControlLabels();
+        });
+        row.appendChild(span);
+        row.appendChild(btn);
+        rebindGrid.appendChild(row);
+      }
+    }
+  }
+
+  if (resetControlsBtn) {
+    resetControlsBtn.addEventListener("click", () => {
+      capturingId = null;
+      for (const d of CONTROL_DEFS) keymap[d.id] = d.def;
+      saveKeymap(keymap);
+      micPauseMs = 1800;
+      if (micPauseSelect) micPauseSelect.value = "1800";
+      try { localStorage.setItem(MIC_PAUSE_KEY, "1800"); } catch (_) {}
+      syncControlLabels();
+    });
+  }
+  syncControlLabels();
+
+  // Map KeyboardEvent.code -> EmulatorJS live button press/release (works mid-session & fullscreen!)
+  const heldCustomBtns = new Set();
+  function findMappedBtn(code) {
+    for (const d of CONTROL_DEFS) {
+      if (d.btn >= 0 && keymap[d.id] === code) return d.btn;
+    }
+    return -1;
+  }
+
+  window.addEventListener("keydown", (e) => {
+    // 1. Key-capture mode when user clicked a rebind pill in Controls tab
+    if (capturingId) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.code !== "Escape") {
+        keymap[capturingId] = e.code;
+        saveKeymap(keymap);
+      }
+      capturingId = null;
+      syncControlLabels();
+      return;
+    }
+
+    // 2. Reconfigurable Microphone hotkey (works in Normal & Fullscreen!)
+    if (e.code === keymap.mic && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      if (!emuBooted) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (!e.repeat) toggleMicListening();
+      return;
+    }
+
+    // 3. Reconfigurable PS1 controls (skip while typing in #chatInput or form fields)
+    const tag = document.activeElement ? document.activeElement.tagName : "";
+    if (!emuBooted || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    const btnIdx = findMappedBtn(e.code);
+    if (btnIdx >= 0) {
+      const gm = getGameManager();
+      if (gm) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!heldCustomBtns.has(btnIdx)) {
+          heldCustomBtns.add(btnIdx);
+          try { gm.simulateInput(0, btnIdx, 1); } catch (_) {}
+        }
+      }
+    }
+  }, true);
+
+  window.addEventListener("keyup", (e) => {
+    if (!emuBooted) return;
+    const btnIdx = findMappedBtn(e.code);
+    if (btnIdx >= 0 && heldCustomBtns.has(btnIdx)) {
+      heldCustomBtns.delete(btnIdx);
+      const gm = getGameManager();
+      if (gm) {
+        e.preventDefault();
+        e.stopPropagation();
+        try { gm.simulateInput(0, btnIdx, 0); } catch (_) {}
+      }
+    }
+  }, true);
+
+  // ---------- Browser Web Speech API Microphone (Continuous + Natural Pause Auto-Send) ----------
+  const SpeechRecCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let speechRec = null;
+  let micListening = false;
+  let fsToastTimer = null;
+  let silenceTimer = null;
+  let accumulatedFinal = "";
+  let latestInterim = "";
+  let micSubmitted = false;
+
+  function mountFsOverlay() {
+    if (!fsMicOverlay) return;
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    const targetParent = fsEl || document.body;
+    if (fsMicOverlay.parentNode !== targetParent) {
+      targetParent.appendChild(fsMicOverlay);
+    }
+  }
+
+  function showFsOverlay(text, isSent = false, autoHideMs = 0) {
+    if (!fsMicOverlay || !fsMicText) return;
+    if (fsToastTimer) { clearTimeout(fsToastTimer); fsToastTimer = null; }
+    mountFsOverlay();
+    fsMicOverlay.classList.toggle("sent", !!isSent);
+    fsMicText.textContent = text;
+    fsMicOverlay.hidden = false;
+    if (autoHideMs > 0) {
+      fsToastTimer = setTimeout(() => {
+        fsMicOverlay.hidden = true;
+        fsMicOverlay.classList.remove("sent");
+      }, autoHideMs);
+    }
+  }
+
+  function hideFsOverlay() {
+    if (!fsMicOverlay) return;
+    if (fsToastTimer) { clearTimeout(fsToastTimer); fsToastTimer = null; }
+    fsMicOverlay.hidden = true;
+    fsMicOverlay.classList.remove("sent");
+  }
+
+  function isFullscreen() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+
+  document.addEventListener("fullscreenchange", mountFsOverlay);
+  document.addEventListener("webkitfullscreenchange", mountFsOverlay);
+
+  function setMicUiState(active) {
+    micListening = active;
+    if (micBtn) {
+      micBtn.classList.toggle("listening", active);
+      micBtn.setAttribute("aria-pressed", active ? "true" : "false");
+    }
+    if (window.PSXGPT_SPU_AUDIO && window.PSXGPT_SPU_AUDIO.setMicDuck) {
+      window.PSXGPT_SPU_AUDIO.setMicDuck(active);
+    }
+  }
+
+  let micStarting = false;
+  let micSessionId = 0;
+  let micInitialTimer = null;
+
+  function clearMicTimers() {
+    if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
+    if (micInitialTimer) { clearTimeout(micInitialTimer); micInitialTimer = null; }
+  }
+
+  function abortActiveRec() {
+    const old = speechRec;
+    speechRec = null;
+    if (!old) return;
+    old.onstart = null;
+    old.onresult = null;
+    old.onerror = null;
+    old.onend = null;
+    try { old.abort(); } catch (_) {
+      try { old.stop(); } catch (__) {}
+    }
+  }
+
+  function commitMicTranscript() {
+    if (micSubmitted) return;
+    clearMicTimers();
+    const full = `${accumulatedFinal} ${latestInterim}`.trim();
+    micSubmitted = true;
+    micStarting = false;
+    micSessionId++;
+    setMicUiState(false);
+    abortActiveRec();
+    const clean = normalizePrompt(full);
+    if (clean) {
+      if (isFullscreen()) showFsOverlay(`Sent: "${clean.slice(0, 48)}"`, true, 1600);
+      else hideFsOverlay();
+      typeAndSendPrompt(clean);
+    } else {
+      hideFsOverlay();
+      setStatus("Ready", true);
+    }
+  }
+
+  function resetSilenceTimer() {
+    clearMicTimers();
+    if (micPauseMs <= 0) return; // Manual mode: user taps Mic/hotkey when done
+    const sid = micSessionId;
+    silenceTimer = setTimeout(() => {
+      if (sid === micSessionId && micListening && !micSubmitted) commitMicTranscript();
+    }, micPauseMs);
+  }
+
+  function startMicSession(retried) {
+    abortActiveRec();
+    clearMicTimers();
+
+    const sid = ++micSessionId;
+    const rec = new SpeechRecCtor();
+    speechRec = rec;
+    rec.lang = navigator.language || "en-US";
+    rec.interimResults = true;
+    rec.continuous = true; // Lets you pause to breathe/think mid-sentence without cutting off!
+    rec.maxAlternatives = 1;
+
+    accumulatedFinal = "";
+    latestInterim = "";
+    micSubmitted = false;
+    micStarting = true;
+
+    // 15s initial no-speech safety timeout: releases Chrome's mic stream cleanly so
+    // it never wedges or forces a browser permission reset!
+    micInitialTimer = setTimeout(() => {
+      if (sid !== micSessionId || micSubmitted) return;
+      if (!accumulatedFinal && !latestInterim) {
+        micStarting = false;
+        micSessionId++;
+        setMicUiState(false);
+        abortActiveRec();
+        setStatus("Mic timed out (tap to speak)", false);
+        if (isFullscreen()) showFsOverlay("Mic timed out — tap hotkey to retry", false, 1800);
+      }
+    }, 15000);
+
+    rec.onstart = () => {
+      if (sid !== micSessionId) return;
+      micStarting = false;
+      setMicUiState(true);
+      setStatus("Listening...", false);
+      if (isFullscreen()) showFsOverlay("Listening...", false, 0);
+    };
+
+    rec.onresult = (ev) => {
+      if (sid !== micSessionId || micSubmitted) return;
+      if (micInitialTimer) { clearTimeout(micInitialTimer); micInitialTimer = null; }
+      let fin = "";
+      let interim = "";
+      for (let i = 0; i < ev.results.length; i++) {
+        const t = ev.results[i][0] ? ev.results[i][0].transcript : "";
+        if (ev.results[i].isFinal) fin += t + " ";
+        else interim += t;
+      }
+      accumulatedFinal = fin.trim();
+      latestInterim = interim.trim();
+      const preview = `${accumulatedFinal} ${latestInterim}`.trim();
+      if (preview) {
+        chatInput.value = normalizePrompt(preview);
+        if (isFullscreen()) showFsOverlay(`Listening: "${preview.slice(0, 48)}"`, false, 0);
+        // Reset the end-of-sentence threshold timer after every spoken word!
+        resetSilenceTimer();
+      }
+    };
+
+    rec.onerror = (ev) => {
+      if (sid !== micSessionId) return;
+      const err = (ev && ev.error) ? ev.error : "mic error";
+      clearMicTimers();
+      micStarting = false;
+      setMicUiState(false);
+      abortActiveRec();
+      if (err === "no-speech") {
+        setStatus("Mic timed out (tap to speak)", false);
+        if (isFullscreen()) showFsOverlay("No speech heard — tap hotkey to retry", false, 1600);
+      } else if (err !== "aborted") {
+        setStatus(`Mic: ${err}`, false);
+        if (isFullscreen()) showFsOverlay(`Mic: ${err}`, false, 1800);
+      } else {
+        hideFsOverlay();
+        setStatus("Ready", true);
+      }
+    };
+
+    rec.onend = () => {
+      if (sid !== micSessionId) return;
+      clearMicTimers();
+      micStarting = false;
+      speechRec = null;
+      if (!micSubmitted && (accumulatedFinal || latestInterim)) {
+        commitMicTranscript();
+        return;
+      }
+      setMicUiState(false);
+      if (!micSubmitted) {
+        hideFsOverlay();
+        setStatus("Ready", true);
+      }
+    };
+
+    try {
+      rec.start();
+    } catch (_) {
+      clearMicTimers();
+      micStarting = false;
+      abortActiveRec();
+      if (!retried) {
+        // Chrome occasionally throws InvalidStateError if the prior instance is still
+        // tearing down — retry cleanly once after 180 ms!
+        setTimeout(() => startMicSession(true), 180);
+      } else {
+        setMicUiState(false);
+        hideFsOverlay();
+        setStatus("Mic busy — tap again", false);
+      }
+    }
+  }
+
+  function toggleMicListening() {
+    if (!emuBooted || typingActive || !SpeechRecCtor) return;
+    if (micListening || micStarting) {
+      // Second tap sends immediately if user spoke anything, else aborts & releases mic cleanly!
+      commitMicTranscript();
+      return;
+    }
+    unlockAudio();
+    startMicSession(false);
+  }
+
+  if (micBtn) {
+    micBtn.addEventListener("click", () => toggleMicListening());
   }
 })();

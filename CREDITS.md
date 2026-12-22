@@ -1,6 +1,6 @@
-# Credits, Datasets & Licenses
+# PSXGPT 4.1 — Credits, Datasets & Licenses
 
-PSXGPT stands on the shoulders of open-source PlayStation homebrew tools, public datasets, creative-commons artists, and demoscene musicians. Every external source used in PSXGPT is credited below.
+PSXGPT 4.1 stands on the shoulders of open-source PlayStation homebrew tools, public research, public datasets, creative-commons artists, and demoscene musicians. Every external source and technical reference used in PSXGPT 4.1 is credited below.
 
 ---
 
@@ -28,6 +28,13 @@ PSXGPT stands on the shoulders of open-source PlayStation homebrew tools, public
   - **Artist:** `#wavemaker/centolos` (`wmk/ctl '99`)
   - **Source:** [The Mod Archive — Module #132004](https://modarchive.org/index.php?request=view_by_moduleid&query=132004)
   - **Notes:** 4-channel Amiga ProTracker `.MOD` converted to PS1 4-bit SPU ADPCM and played live across 4 dedicated SPU hardware voices at 50 Hz. Used with attribution for free, non-commercial homebrew.
+- **On-PS1 Live Retro Speech Synthesizer (`Paul`, `Betty`, `SAM`, `Deep`, `Chip`, `HAL`, `Cyborg`)**
+  - **Implementation:** 100% original clean-room 32-bit fixed-point C code written for PSXGPT 4.1 (`src/speech.c`, `include/speech_tables.h`) — zero third-party source code or pre-recorded audio samples.
+  - **Acoustic & G2P Research References:**
+    - **Dennis H. Klatt (1980)** — *"Software for a cascade/parallel formant synthesizer"*, *Journal of the Acoustical Society of America* (67(3), 971–995), the classic published cascade/parallel formant synthesis model implemented in fixed-point integer math on the PS1 CPU.
+    - **Naval Research Laboratory — H. S. Elovitz, R. Johnson, A. McHugh & J. E. Shore (1976)** — *"Automatic Translation of English Text to Phonetics by Means of Letter-to-Sound Rules"* (NRL Report 7948, public-domain US government research), which inspired our 231 contextual English grapheme-to-phoneme rules.
+  - **Style Tributes:** Voice presets pay affectionate tribute to classic 1984 **DECtalk** (Dennis Klatt / Digital Equipment Corporation) and 1982 **SAM (Software Automatic Mouth)** (Don't Ask Software).
+  - **Browser Voice Input (`web/`):** Uses the browser-native **Web Speech API** (`SpeechRecognition` / `webkitSpeechRecognition`) locally in Chrome, Edge, or Safari when the user clicks the Mic button or presses the mic hotkey.
 - **21,679-Melody CD Music Library (`MELODIES.BIN`)**
   - **TheSession.org Open Data** — Traditional folk, jig, reel, waltz, march, hornpipe, and air melodies.
     - License: [Open Database License (ODbL 1.0)](https://opendatacommons.org/licenses/odbl/1-0/)

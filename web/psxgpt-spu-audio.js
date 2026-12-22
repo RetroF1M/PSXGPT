@@ -25,45 +25,55 @@
 (() => {
   "use strict";
 
-  // PSXGPT 4.0 PS1 Main RAM symbol offsets (psxgpt_chat.elf, _end=0x801F3E68)
-  const OFF_SND_DATA      = 0x0465CC;
+  // PSXGPT 4.1 PS1 Main RAM symbol offsets (psxgpt_chat.elf, _end=0x801F3ED8)
+  const OFF_SND_DATA      = 0x04A510;
   const SND_DATA_BLOCKS   = 172;       // 2752 bytes / 16
-  const OFF_PLAY_STYLE    = 0x048B6C;
-  const OFF_BGM_ON        = 0x048B70;
-  const OFF_SFX_ON        = 0x048B74;
-  const OFF_MOD_FADE      = 0x048D3D;
-  const OFF_MOD_ACTIVE    = 0x048D40;
-  const OFF_MOD_ROW       = 0x048D4C;
-  const OFF_MOD_ORD       = 0x048D4D;
-  const OFF_BGM_LOADED    = 0x048D50;
-  const OFF_BGM_PAT_BYTES = 0x048D54;
-  const OFF_BGM_N_EFF     = 0x048D56;
-  const OFF_BGM_N_PAT     = 0x048D58;
-  const OFF_BGM_SONG_LEN  = 0x048D5A;
-  const OFF_BGM_N_SMP     = 0x048D5C;
-  const OFF_SFX_PLAYING   = 0x048D60;
-  const OFF_SFX_NEXT      = 0x048D64;
-  const OFF_SFX_POS       = 0x048D68;
-  const OFF_SFX_LEN       = 0x048D6C;
-  const OFF_SFX_DUR       = 0x048D70;
-  const OFF_SFX_FREQ      = 0x048D78;
-  const OFF_PLAY_DELAY    = 0x048D84;
-  const OFF_GAP_FRAME     = 0x048D88;
-  const OFF_PLAYING       = 0x048D8C;
-  const OFF_SEQ_POS       = 0x048D90;
-  const OFF_SEQ_LEN       = 0x048D94;
-  const OFF_NEXT_FRAME    = 0x048D98;
-  const OFF_READY         = 0x048D9C;
-  const OFF_FRAME         = 0x048DA0;
-  const OFF_INFER_LOG     = 0x07C924;
-  const OFF_MOD_CH        = 0x1F0E20;  // ModChan[4], 12 bytes each
-  const OFF_BGM_PAT_DATA  = 0x1F0E70;  // u8[5120]
-  const OFF_BGM_EFF_TBL   = 0x1F2270;  // u8[128]
-  const OFF_BGM_PAT_OFFS  = 0x1F22F0;  // u16[32]
-  const OFF_BGM_ORDERS    = 0x1F2330;  // u8[128]
-  const OFF_BGM_SMPS      = 0x1F23B0;  // BgmSample[16], 8 bytes each
-  const OFF_SEQ_DUR       = 0x1F2460;  // u16[16]
-  const OFF_SEQ_FREQ      = 0x1F2480;  // u16[16]
+  const OFF_VOX_DUCK      = 0x04CAA4;  // u8: 16=100% BGM, 5=~31% BGM during speech
+  const OFF_PLAY_STYLE    = 0x04CAAC;
+  const OFF_BGM_ON        = 0x04CAB0;
+  const OFF_SFX_ON        = 0x04CAB4;
+  const OFF_VOX_PITCH     = 0x04CAB8;  // u16: SPU pitch (0x0400 = 11,025 Hz)
+  const OFF_MOD_FADE      = 0x04CC8A;
+  const OFF_MOD_ACTIVE    = 0x04CC8C;
+  const OFF_MOD_ROW       = 0x04CC98;
+  const OFF_MOD_ORD       = 0x04CC99;
+  const OFF_BGM_LOADED    = 0x04CC9C;
+  const OFF_BGM_PAT_BYTES = 0x04CCA0;
+  const OFF_BGM_N_EFF     = 0x04CCA2;
+  const OFF_BGM_N_PAT     = 0x04CCA4;
+  const OFF_BGM_SONG_LEN  = 0x04CCA6;
+  const OFF_BGM_N_SMP     = 0x04CCA8;
+  const OFF_SFX_PLAYING   = 0x04CCAC;
+  const OFF_SFX_NEXT      = 0x04CCB0;
+  const OFF_SFX_POS       = 0x04CCB4;
+  const OFF_SFX_LEN       = 0x04CCB8;
+  const OFF_SFX_DUR       = 0x04CCBC;
+  const OFF_SFX_FREQ      = 0x04CCC4;
+  const OFF_PLAY_DELAY    = 0x04CCD8;
+  const OFF_GAP_FRAME     = 0x04CCDC;
+  const OFF_PLAYING       = 0x04CCE0;
+  const OFF_SEQ_POS       = 0x04CCE4;
+  const OFF_SEQ_LEN       = 0x04CCE8;
+  const OFF_NEXT_FRAME    = 0x04CCEC;
+  const OFF_READY         = 0x04CCF0;
+  const OFF_FRAME         = 0x04CCF4;
+  const OFF_VOX_ECHO      = 0x04CD08;  // s32: 1 for Deep preset subtle slapback echo
+  const OFF_VOX_SIG_OFF   = 0x04CD14;  // u32: byte offset of 8-byte utterance signature
+  const OFF_VOX_CRC       = 0x04CD18;  // u32: full-utterance FNV-1a checksum (4 B/block)
+  const OFF_VOX_BLOCKS    = 0x04CD1C;  // u32: continuous ADPCM blocks at SPU 0x0B200
+  const OFF_VOX_SEQ       = 0x04CD20;  // u32: monotonic utterance sequence counter
+  const OFF_VOX_SPEAKING  = 0x04CD24;  // s32: 1 while hardware Voice 9 is active
+  const OFF_VOX_SIG       = 0x04CD0C;  // u8[8]: 8-byte utterance signature at voxSigOff
+  const OFF_INFER_LOG     = 0x07E964;
+  const OFF_MOD_CH        = 0x1F0F20;  // ModChan[4], 12 bytes each
+  const OFF_BGM_PAT_DATA  = 0x1F0F70;  // u8[5120]
+  const OFF_BGM_EFF_TBL   = 0x1F22F0;  // u8[128]
+  const OFF_BGM_PAT_OFFS  = 0x1F2370;  // u16[32]
+  const OFF_BGM_ORDERS    = 0x1F23A0;  // u8[128]
+  const OFF_BGM_SMPS      = 0x1F2420;  // BgmSample[16], 8 bytes each
+  const OFF_SEQ_DUR       = 0x1F24D0;  // u16[16]
+  const OFF_SEQ_FREQ      = 0x1F24F0;  // u16[16]
+  const VOICE_SPU_BASE    = 0x0B200;   // Live Klatt/SAM ADPCM stream in free SPU RAM
 
   const ANCHOR_BYTES = Array.from("INFER_V3_READY vocab=4096").map((c) => c.charCodeAt(0));
   // First 24 bytes of BGM.BIN ADPCM bank at SPU 0x1B00 (silent block + smp01 head)
@@ -84,6 +94,10 @@
 
   const SPU_RATE = 44100;
   const MASTER_BOOST = 2.4;
+  let micDuckActive = false;
+  let voxScheduled = [];   // Active continuous ADPCM voice node(s)
+  let lastVoxSeq = 0;      // Last utterance sequence counter played
+  let prevVoxSpeaking = false;
 
   // Detect if EmulatorJS's own OpenAL ever produces real non-zero audio
   let nativeAudioDetected = false;
@@ -116,6 +130,9 @@
 
   let ramBase = -1;
   let spuMemBase = -1;
+  let spuRingBases = [];
+  let lastVoxRingBase = -1;
+  let lastVoxNextOff = -1;
   let lastScanMs = 0;
   let sndDecoded = null;       // { buffer, looped, loopStartSec, loopEndSec }
   let bgmDecoded = null;       // Array of 12 decoded sample descriptors
@@ -233,6 +250,24 @@
       }
       if (match) {
         spuMemBase = p - 0x1B00;
+        // Detect the true 512 KiB SPU RAM base for pcsx_rearmed's sequential DMA4 ring:
+        // If snd_data (2816 B = 0xB00) sits right before BGM.BIN at p - 0xB00, actual
+        // spuMem starts at p - 0xB00 (spuAddr started at 0) or p - 0x1B10 (started at 0x1010).
+        const cands = [];
+        const addCand = (b) => {
+          if (b >= 0 && b + 0x80000 <= heap.length && !cands.includes(b)) cands.push(b);
+        };
+        if (ramBase >= 0 && p >= 0x0B00) {
+          let sndSeq = true;
+          for (let k = 0; k < 32; k++) {
+            if (heap[p - 0x0B00 + k] !== heap[ramBase + OFF_SND_DATA + k]) { sndSeq = false; break; }
+          }
+          if (sndSeq) addCand(p - 0x0B00);
+        }
+        addCand(spuMemBase);
+        addCand(p - 0x0B00);
+        addCand(p - 0x1B10);
+        spuRingBases = cands;
         return spuMemBase;
       }
     }
@@ -554,7 +589,8 @@
     const emu = window.EJS_emulator;
     const emuMuted = !!(emu && emu.muted);
     const emuVol = (emu && typeof emu.volume === "number") ? emu.volume : 0.75;
-    const target = (nativeAudioDetected || userMuted || emuMuted) ? 0 : Math.max(0, Math.min(1, emuVol));
+    const target = (nativeAudioDetected || userMuted || emuMuted) ? 0
+      : Math.max(0, Math.min(1, emuVol)) * (micDuckActive ? 0.12 : 1.0);
     masterGain.gain.setTargetAtTime(target, actx.currentTime, 0.015);
   }
 
@@ -610,9 +646,11 @@
     const bgmOn = dv.getInt32(OFF_BGM_ON, true) === 1;
     const sfxOn = dv.getInt32(OFF_SFX_ON, true) === 1;
 
-    // 3. 4-Channel ProTracker MOD BGM ("the void", Voices 5..8)
+    // 3. 4-Channel ProTracker MOD BGM ("the void", Voices 5..8) with smooth AI Voice ducking
     const modActive = dv.getInt32(OFF_MOD_ACTIVE, true) === 1;
-    const modFade   = heap[ramBase + OFF_MOD_FADE];
+    const rawFade   = heap[ramBase + OFF_MOD_FADE];
+    const voxDuck   = heap[ramBase + OFF_VOX_DUCK] || 16;
+    const modFade   = (rawFade * voxDuck) / 16;
     const modOrd    = heap[ramBase + OFF_MOD_ORD];
     const modRow    = heap[ramBase + OFF_MOD_ROW];
 
@@ -754,6 +792,141 @@
       sfxVoice = null;
       prevSfxKey = "";
     }
+
+    // 6. On-PS1 Live Coarticulating Klatt/DECtalk + SAM Speech Synthesizer (Voices 9 & 11)
+    // Decodes the SINGLE continuous PS1 4-bit ADPCM buffer written by PS1 CPU via DMA4!
+    // Fast-path reads SPU 0x0B200 directly; if EmulatorJS pcsx_rearmed's SPU DMA4 appended
+    // sequentially in its 512 KiB SPU RAM ring instead of resetting H_SPUaddr, locates the
+    // exact full-utterance CRC-verified clip inside that 512 KiB ring in < 0.2 ms!
+    const voxSpeaking = dv.getInt32(OFF_VOX_SPEAKING, true) === 1;
+    const voxSeq      = dv.getUint32(OFF_VOX_SEQ, true);
+    const voxBlocks   = dv.getUint32(OFF_VOX_BLOCKS, true);
+    const voxCrc      = dv.getUint32(OFF_VOX_CRC, true);
+    const voxSigOff   = dv.getUint32(OFF_VOX_SIG_OFF, true);
+    const voxEcho     = dv.getInt32(OFF_VOX_ECHO, true);
+    const voxPitch    = dv.getUint16(OFF_VOX_PITCH, true) || 0x0400;
+
+    function cancelScheduledSpeech() {
+      for (const n of voxScheduled) stopVoice(n, 0.015);
+      voxScheduled = [];
+    }
+
+    function matchVoxCrcRing(ringBase, startOff, nBlocks, targetCrc) {
+      let h = 2166136261 >>> 0;
+      const totalBytes = nBlocks * 16;
+      for (let i = 0; i < totalBytes; i += 16) {
+        const b = (startOff + i) & 0x7FFFF;
+        h = Math.imul((h ^ heap[ringBase + b]) >>> 0, 16777619) >>> 0;
+        h = Math.imul((h ^ heap[ringBase + ((b + 1) & 0x7FFFF)]) >>> 0, 16777619) >>> 0;
+        h = Math.imul((h ^ heap[ringBase + ((b + 4) & 0x7FFFF)]) >>> 0, 16777619) >>> 0;
+        h = Math.imul((h ^ heap[ringBase + ((b + 12) & 0x7FFFF)]) >>> 0, 16777619) >>> 0;
+      }
+      return h === targetCrc;
+    }
+
+    function matchVoxSigRing(ringBase, startOff, sigOff, s0, s1, s2, s3, s4, s5, s6, s7) {
+      const p = (startOff + sigOff) & 0x7FFFF;
+      return heap[ringBase + p] === s0 &&
+             heap[ringBase + ((p + 1) & 0x7FFFF)] === s1 &&
+             heap[ringBase + ((p + 2) & 0x7FFFF)] === s2 &&
+             heap[ringBase + ((p + 3) & 0x7FFFF)] === s3 &&
+             heap[ringBase + ((p + 4) & 0x7FFFF)] === s4 &&
+             heap[ringBase + ((p + 5) & 0x7FFFF)] === s5 &&
+             heap[ringBase + ((p + 6) & 0x7FFFF)] === s6 &&
+             heap[ringBase + ((p + 7) & 0x7FFFF)] === s7;
+    }
+
+    function locateVoxBuffer() {
+      const s0 = heap[ramBase + OFF_VOX_SIG + 0];
+      const s1 = heap[ramBase + OFF_VOX_SIG + 1];
+      const s2 = heap[ramBase + OFF_VOX_SIG + 2];
+      const s3 = heap[ramBase + OFF_VOX_SIG + 3];
+      const s4 = heap[ramBase + OFF_VOX_SIG + 4];
+      const s5 = heap[ramBase + OFF_VOX_SIG + 5];
+      const s6 = heap[ramBase + OFF_VOX_SIG + 6];
+      const s7 = heap[ramBase + OFF_VOX_SIG + 7];
+
+      // 1. Direct PS1 hardware path (SPU 0x0B200)
+      if (spuMemBase >= 0 && spuMemBase + 0x80000 <= heap.length &&
+          matchVoxSigRing(spuMemBase, VOICE_SPU_BASE, voxSigOff, s0, s1, s2, s3, s4, s5, s6, s7) &&
+          matchVoxCrcRing(spuMemBase, VOICE_SPU_BASE, voxBlocks, voxCrc)) {
+        return { ringBase: spuMemBase, startOff: VOICE_SPU_BASE, mode: "direct" };
+      }
+
+      // 2. O(1) hint: right where previous pcsx_rearmed sequential DMA4 ended
+      if (lastVoxRingBase >= 0 && lastVoxNextOff >= 0 &&
+          matchVoxSigRing(lastVoxRingBase, lastVoxNextOff, voxSigOff, s0, s1, s2, s3, s4, s5, s6, s7) &&
+          matchVoxCrcRing(lastVoxRingBase, lastVoxNextOff, voxBlocks, voxCrc)) {
+        return { ringBase: lastVoxRingBase, startOff: lastVoxNextOff, mode: "hint" };
+      }
+
+      // 3. Fast O(512 KiB / 16) scan inside pcsx_rearmed's 512 KiB SPU RAM ring (< 0.2 ms!)
+      for (const rb of spuRingBases) {
+        if (rb < 0 || rb + 0x80000 > heap.length) continue;
+        for (let off = 0; off < 0x80000; off += 16) {
+          const sp = (off + voxSigOff) & 0x7FFFF;
+          if (heap[rb + sp] !== s0) continue;
+          if (heap[rb + ((sp + 1) & 0x7FFFF)] !== s1) continue;
+          if (heap[rb + ((sp + 2) & 0x7FFFF)] !== s2) continue;
+          if (heap[rb + ((sp + 3) & 0x7FFFF)] !== s3) continue;
+          if (!matchVoxSigRing(rb, off, voxSigOff, s0, s1, s2, s3, s4, s5, s6, s7)) continue;
+          if (matchVoxCrcRing(rb, off, voxBlocks, voxCrc)) {
+            return { ringBase: rb, startOff: off, mode: "ring" };
+          }
+        }
+      }
+      return null;
+    }
+
+    if (voxSpeaking && spuMemBase >= 0 && voxBlocks > 0 && voxBlocks <= 5340) {
+      if (!prevVoxSpeaking || voxSeq !== lastVoxSeq) {
+        cancelScheduledSpeech();
+        lastVoxSeq = voxSeq;
+        const hit = locateVoxBuffer();
+        let dec = null;
+        if (hit) {
+          const totalBytes = voxBlocks * 16;
+          const aligned64 = (totalBytes + 63) & ~63;
+          lastVoxRingBase = hit.ringBase;
+          lastVoxNextOff = (hit.startOff + aligned64) & 0x7FFFF;
+          if (hit.startOff + totalBytes <= 0x80000) {
+            dec = decodePs1Adpcm(heap, hit.ringBase + hit.startOff, voxBlocks);
+          } else {
+            const raw = new Uint8Array(totalBytes);
+            for (let i = 0; i < totalBytes; i++) {
+              raw[i] = heap[hit.ringBase + ((hit.startOff + i) & 0x7FFFF)];
+            }
+            dec = decodePs1Adpcm(raw, 0, voxBlocks);
+          }
+        }
+        if (dec && dec.buffer) {
+          const t0 = actx.currentTime + 0.008;
+          const rate = voxPitch / 4096;
+          const playSrc = (delaySec, gainVal, playRate) => {
+            const src = actx.createBufferSource();
+            src._psxgptSpuNode = true;
+            src.buffer = dec.buffer;
+            src.playbackRate.setValueAtTime(playRate, t0 + delaySec);
+            const env = actx.createGain();
+            env.gain.setValueAtTime(gainVal, t0 + delaySec);
+            src.connect(env);
+            env.connect(masterGain);
+            src.start(t0 + delaySec);
+            voxScheduled.push({ src, env });
+          };
+          playSrc(0, 0.90, rate);
+          if (voxEcho === 1) {
+            playSrc(0.066, 0.22, rate);
+          } else if (voxEcho === 2) {
+            playSrc(0.016, 0.44, Math.max(0.05, (voxPitch - 0x001C) / 4096));
+          }
+        }
+      }
+      prevVoxSpeaking = true;
+    } else if (prevVoxSpeaking) {
+      cancelScheduledSpeech();
+      prevVoxSpeaking = false;
+    }
   }
 
   function start() {
@@ -778,6 +951,7 @@
     unlock,
     setMuted(m) { userMuted = !!m; updateMasterGain(); },
     isMuted() { return userMuted; },
+    setMicDuck(on) { micDuckActive = !!on; updateMasterGain(); },
     getPeak,
     getRamBase() { return ramBase; },
     getHeapU8,
