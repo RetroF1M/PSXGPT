@@ -1,4 +1,4 @@
-MIT License (Web Demo & Documentation)
+MIT License (Runtime Source Code, Web Demo, Tools & Documentation)
 
 Copyright (c) 2026 Ethan Friedman
 
@@ -21,21 +21,31 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-RELEASE DISC IMAGE (.BIN/.CUE) — NON-COMMERCIAL HOBBYIST NOTICE
+SCOPE & PREBUILT DISC IMAGE (.BIN/.CUE) -- NON-COMMERCIAL HOBBYIST NOTICE
 ================================================================================
 
-The MIT License above applies to the browser demo (web/) and documentation
-in this repository.
+The MIT License above applies to the project-authored files in this repository:
+  - PlayStation 1 C runtime source code and build files (src/, include/,
+    CMakeLists.txt, system_chat.cnf, iso_psxgpt3.xml)
+  - Browser demo wrapper and WebAudio/mailbox bridges (web/)
+  - Optional desktop SIO1 bridge script (tools/psxgpt_sio1_bridge.py)
+  - Project documentation (README.md, docs/)
 
-The pre-built PSXGPT 3.6 PlayStation disc image distributed in Releases
-incorporates third-party open-data assets (Wikipedia, OpenMoji, Twemoji,
-Game-Icons.net, Google Quick, Draw!, TheSession.org, Nottingham Music Database),
-background music ("the void" by #wavemaker/centolos), and weights trained on
-public datasets that include Non-Commercial (CC BY-NC / CC BY-NC-SA) sources.
+Third-party SDKs, libraries, and CDN assets (such as PSn00bSDK under MPL-2.0,
+EmulatorJS under GPL-3.0, and lamejs under LGPL-3.0) remain under their own
+respective licenses.
 
-Accordingly, the PSXGPT 3.6 release disc image is distributed strictly for
-free, non-commercial personal, educational, and hobbyist use. See CREDITS.md
-for complete per-component attributions and license links.
+The prebuilt PSXGPT PlayStation disc image (.bin/.cue release ZIP) distributed
+via Releases / HuggingFace incorporates third-party open-data assets (Wikipedia,
+OpenMoji, Twemoji, Game-Icons.net, Google Quick, Draw!, TheSession.org,
+Nottingham Music Database), background music ("the void" by #wavemaker/centolos),
+and neural model weights trained on public corpora that include Non-Commercial
+(CC BY-NC / CC BY-NC-SA) datasets.
+
+Accordingly, the prebuilt PSXGPT release disc image and bundled assets are
+distributed strictly for free, non-commercial personal, educational, and
+hobbyist use. See CREDITS.md for complete per-component provenance, licenses,
+and upstream links.
 
 PlayStation is a registered trademark of Sony Interactive Entertainment Inc.
 PSXGPT is an independent, non-commercial homebrew project and is not affiliated

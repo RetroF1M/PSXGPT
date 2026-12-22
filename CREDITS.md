@@ -1,6 +1,19 @@
-# PSXGPT 4.1 — Credits, Datasets & Licenses
+# PSXGPT — Credits, Datasets & Licenses
 
-PSXGPT 4.1 stands on the shoulders of open-source PlayStation homebrew tools, public research, public datasets, creative-commons artists, and demoscene musicians. Every external source and technical reference used in PSXGPT 4.1 is credited below.
+PSXGPT stands on the shoulders of open-source PlayStation homebrew tools, public research, public datasets, creative-commons artists, and demoscene musicians. Every external source and technical reference used in PSXGPT is credited below.
+
+## Component License Summary
+
+| Component | Where it lives | License / Distribution Boundary |
+|---|---|---|
+| **PS1 C Runtime & Build Files** (`src/`, `include/`, `CMakeLists.txt`) | This repository | MIT License (project-authored code; links against PSn00bSDK under MPL-2.0) |
+| **On-PS1 Klatt/NRL Speech Engine** (`src/speech.c`, `include/speech_tables.h`) | This repository | MIT License (original clean-room C; academic references credited below) |
+| **Browser Demo & Bridges** (`web/`) | This repository | MIT License (loads EmulatorJS GPL-3.0 & lamejs LGPL-3.0 via CDN) |
+| **Desktop SIO1 Bridge** (`tools/psxgpt_sio1_bridge.py`) | This repository | MIT License (Python stdlib + optional `certifi`) |
+| **Documentation** (`README.md`, `docs/`) | This repository | MIT License |
+| **Neural Model Weights** (`SHARED.EMB`, `EXPERTS.PAK`, `ROUTER.BIN`) | Release ZIP only | Free non-commercial hobbyist distribution (trained on public datasets incl. CC BY-NC) |
+| **Offline CD Reference Assets** (`FACTBK.*`, `OBJECTS.BIN`, `MELODIES.BIN`, `SCIENCE.BIN`, `BGM.BIN`) | Release ZIP only | Respective third-party open-data / CC / ODbL / attributed homebrew terms below |
+| **Raw Training Datasets** | Not redistributed | Upstream sources linked below |
 
 ---
 
@@ -29,7 +42,7 @@ PSXGPT 4.1 stands on the shoulders of open-source PlayStation homebrew tools, pu
   - **Source:** [The Mod Archive — Module #132004](https://modarchive.org/index.php?request=view_by_moduleid&query=132004)
   - **Notes:** 4-channel Amiga ProTracker `.MOD` converted to PS1 4-bit SPU ADPCM and played live across 4 dedicated SPU hardware voices at 50 Hz. Used with attribution for free, non-commercial homebrew.
 - **On-PS1 Live Retro Speech Synthesizer (`Paul`, `Betty`, `SAM`, `Deep`, `Chip`, `HAL`, `Cyborg`)**
-  - **Implementation:** 100% original clean-room 32-bit fixed-point C code written for PSXGPT 4.1 (`src/speech.c`, `include/speech_tables.h`) — zero third-party source code or pre-recorded audio samples.
+  - **Implementation:** 100% original clean-room 32-bit fixed-point C code written for PSXGPT (`src/speech.c`, `include/speech_tables.h`) — zero third-party source code or pre-recorded audio samples.
   - **Acoustic & G2P Research References:**
     - **Dennis H. Klatt (1980)** — *"Software for a cascade/parallel formant synthesizer"*, *Journal of the Acoustical Society of America* (67(3), 971–995), the classic published cascade/parallel formant synthesis model implemented in fixed-point integer math on the PS1 CPU.
     - **Naval Research Laboratory — H. S. Elovitz, R. Johnson, A. McHugh & J. E. Shore (1976)** — *"Automatic Translation of English Text to Phonetics by Means of Letter-to-Sound Rules"* (NRL Report 7948, public-domain US government research), which inspired our 231 contextual English grapheme-to-phoneme rules.
@@ -96,6 +109,11 @@ PSXGPT's 6-brain MoE models (including synthetic `E04_MATH` algebra/PEMDAS/%/wor
 - **TinyStories** (`roneneldan/TinyStories`) — [CDLA-Sharing-1.0](https://cdla.dev/sharing-1-0/)
 - **EmpatheticDialogues** (`facebook/empathetic_dialogues`) — [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) *(Non-Commercial)*
 - **DailyDialog** — [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) *(Non-Commercial, ShareAlike)*
+
+### Evaluation Benchmarks Referenced (Not Used in Training)
+
+- **BLiMP** (Warstadt et al., 2020 — *TACL*, NYU) — 67,000 human-authored linguistic minimal pairs (`nyu-mll/blimp`, MIT). Used strictly for offline zero-LLM-judge evaluation in [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+- **SVAMP** (Patel et al., 2021 — *NAACL*) — 300 human-authored math word problems (`ChilleD/SVAMP`, MIT). Used strictly for offline evaluation in [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
 ---
 

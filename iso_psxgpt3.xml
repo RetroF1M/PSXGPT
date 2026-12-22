@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<iso_project>
+	<track type="data">
+		<identifiers
+			system        ="PLAYSTATION"
+			volume        ="PSXGPT_4_1"
+			volume_set    ="PSXGPT_4_1"
+			publisher     ="PSXGPT_PROJECT"
+			data_preparer ="PSN00BSDK ${PSN00BSDK_VERSION}"
+			application   ="PLAYSTATION"
+			copyright     ="README.TXT;1"
+		/>
+
+		<directory_tree>
+			<file name="SYSTEM.CNF" type="data" source="${PROJECT_SOURCE_DIR}/system_chat.cnf" />
+			<file name="PSXCHAT.EXE" type="data" source="psxgpt_chat.exe" />
+			<file name="SHARED.EMB" type="data" source="${PROJECT_SOURCE_DIR}/assets/SHARED.EMB" />
+			<file name="BPE31.BIN" type="data" source="${PROJECT_SOURCE_DIR}/assets/BPE31.BIN" />
+			<file name="ROUTER.BIN" type="data" source="${PROJECT_SOURCE_DIR}/assets/ROUTER.BIN" />
+			<file name="EXPERTS.IDX" type="data" source="${PROJECT_SOURCE_DIR}/assets/EXPERTS.IDX" />
+			<file name="EXPERTS.PAK" type="data" source="${PROJECT_SOURCE_DIR}/assets/EXPERTS.PAK" />
+			<file name="FACTBK.IDX" type="data" source="${PROJECT_SOURCE_DIR}/assets/FACTBK.IDX" />
+			<file name="FACTBK.BIN" type="data" source="${PROJECT_SOURCE_DIR}/assets/FACTBK.BIN" />
+			<file name="OBJECTS.BIN" type="data" source="${PROJECT_SOURCE_DIR}/assets/OBJECTS.BIN" />
+			<file name="MELODIES.BIN" type="data" source="${PROJECT_SOURCE_DIR}/assets/MELODIES.BIN" />
+			<file name="SCIENCE.BIN" type="data" source="${PROJECT_SOURCE_DIR}/assets/SCIENCE.BIN" />
+			<file name="BGM.BIN" type="data" source="${PROJECT_SOURCE_DIR}/assets/BGM.BIN" />
+			<dummy sectors="1024"/>
+		</directory_tree>
+	</track>
+</iso_project>

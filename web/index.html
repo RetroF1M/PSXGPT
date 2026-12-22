@@ -274,7 +274,7 @@
         <summary>What is PSXGPT?</summary>
         <div class="info-body">
           <p>
-            <strong>PSXGPT 4.1</strong> is an offline-first multimodal tiny LLM running natively on 1994 PlayStation 1 hardware: a 33.8 MHz CPU,
+            <strong>PSXGPT</strong> is an offline-first multimodal tiny LLM running natively on 1994 PlayStation 1 hardware: a 33.8 MHz CPU,
             2 MB of RAM, a CD-ROM drive, and an 8 KiB Memory Card block. All language generation and retro speech synthesis run on the PS1 itself with no cloud LLM.
             It chats casually, speaks replies aloud with 7 live retro formant voices, tries to draw pictures from scratch, generates abstract art, composes short 4-channel tunes on the PS1 sound chip,
             handles basic algebra, percentages, and science questions, and carries 2.38 million offline Wikipedia summaries,
@@ -318,14 +318,14 @@
               <tr><th>Hardware Target</th><td>MIPS R3000A @ 33.87 MHz + GTE, 2 MiB RAM, 1 MiB VRAM, 512 KiB SPU RAM</td></tr>
               <tr><th>Architecture</th><td>6-Brain Disc-Swapped MoE (1.4M active / ~5.77M total on disc, 5.56 MiB int8 weights, 4,096 BPE, 2.5–2.6 tok/s)</td></tr>
               <tr><th>Brains</th><td><code>E00_GENERAL</code> (chat/wiki) · <code>E01_ARTIST</code> (30K art) · <code>E02_COMPOSER</code> (SPU music) · <code>E03_NEURALDRW</code> (freehand art) · <code>E04_MATH</code> (algebra/PEMDAS) · <code>E05_SCIENCE</code> (547 guides)</td></tr>
-              <tr><th>L2 Brain Cache</th><td>1 MiB off-screen VRAM (640 KiB) + SPU RAM (384 KiB) caches an inactive brain (~0.62s swap)</td></tr>
+              <tr><th>VRAM/SPU Software Cache</th><td>1 MiB off-screen VRAM (640 KiB) + SPU RAM (384 KiB) caches an inactive brain (~0.62s swap)</td></tr>
               <tr><th>Live Retro Voices</th><td>Clean-room 32-bit Klatt cascade formant synth + 231-rule NRL English G2P on PS1 CPU &rarr; 11 kHz Sony 4-bit ADPCM in 83.5 KiB SPU RAM (7 voices, auto-breath on long replies, zero CD voice files)</td></tr>
               <tr><th>Online Tools (opt-in)</th><td>Web tools work over the PS1 serial port, or EmulatorJS — running 100% on the PS1 (zero cloud LLM; real Fat PS1 + ESP32 untested)</td></tr>
               <tr><th>Memory Card</th><td>1 block (8 KiB): name, 6 artworks, 6 Jukebox tunes, chat tail, and settings (including voice preset)</td></tr>
             </tbody>
           </table>
           <p class="info-note">
-            <strong>4.1 notes:</strong> Adds 7 live on-PS1 Klatt/SAM speech voices (<code>Paul</code>, <code>Betty</code>, <code>SAM</code>, <code>Deep</code>, <code>Chip</code>, <code>HAL</code>, <code>Cyborg</code>) with smooth BGM ducking and automatic sentence-boundary breath continuation, browser microphone input (with fullscreen support and reconfigurable controls), plus a CRC32/DMA/CD burst optimization pass leaving 48.96 KiB free retail stack.
+            <strong>Latest release (<code>v4.1</code>):</strong> Adds 7 live on-PS1 Klatt/SAM speech voices (<code>Paul</code>, <code>Betty</code>, <code>SAM</code>, <code>Deep</code>, <code>Chip</code>, <code>HAL</code>, <code>Cyborg</code>) with smooth BGM ducking and automatic sentence-boundary breath continuation, browser microphone input (with fullscreen support and reconfigurable controls), plus a CRC32/DMA/CD burst optimization pass leaving 48.29 KiB free retail stack.
           </p>
         </div>
       </details>
@@ -335,7 +335,7 @@
         <div class="info-body">
           <p>
             <strong>Toolchain &amp; Web:</strong> PSn00bSDK (MPL-2.0), MKPSXISO (GPL-2.0), llama.cpp (MIT), Qwen2.5-7B-Instruct (Apache-2.0 distillation teacher),
-            EmulatorJS (GPL-3.0), and lamejs (LGPL-3.0, loaded on demand for MP3 export), with loving help from Gemini Neon.
+            EmulatorJS (GPL-3.0), and lamejs (LGPL-3.0, loaded on demand for MP3 export), with help from Gemini Neon.
           </p>
           <p class="info-note">
             <strong>Music, Voices, Art &amp; Facts:</strong> Ambient BGM <em>"the void"</em> by <code>#wavemaker/centolos</code> (ModArchive #132004).
